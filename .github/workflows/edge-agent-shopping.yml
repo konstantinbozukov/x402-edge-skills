@@ -1,0 +1,29 @@
+name: edge-agent-shopping
+
+on:
+  pull_request:
+    paths:
+      - "skills/edge-agent-shopping/**"
+      - ".github/workflows/edge-agent-shopping.yml"
+  push:
+    branches:
+      - main
+    paths:
+      - "skills/edge-agent-shopping/**"
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: skills/edge-agent-shopping/server
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: skills/edge-agent-shopping/server/package-lock.json
+      - run: npm ci
+      - run: npm run build
+      - run: npm test

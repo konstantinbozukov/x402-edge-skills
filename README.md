@@ -7,6 +7,8 @@ Agent Skills that teach AI coding agents (Claude Code, Cursor, Codex, and other 
 | [`edge-signals`](skills/edge-signals/SKILL.md) | [signals.edge.report](https://signals.edge.report) | Live EVM gas fees, token-risk / honeypot checks, graded token verdicts (single and batch), wallet balances, nonce and ERC20 balances, token prices, crypto news brief, Polymarket odds, Hyperliquid funding signals |
 | [`pathmint`](skills/pathmint/SKILL.md) | [pathmint.edge.report](https://pathmint.edge.report) | Checks before paying an x402 seller: live/dead ping, listing vs live price check, seller payment history, CLEAR/CAUTION/ABORT clearance, live sellers for a job, Messari pay gate |
 
+**Draft (not listed publicly):** [`edge-agent-shopping`](skills/edge-agent-shopping/SKILL.md) — independent Bitrefill gift card / eSIM / top-up helper with a local MCP wrapper, affiliate disclosure, and human purchase approval. Waiting on Bitrefill partner approval and an affiliate code before release listings.
+
 ## Install
 
 With the `skills` CLI:
@@ -48,6 +50,7 @@ Paying needs a wallet with USDC on Base that your agent controls. Only pay withi
 skills/
   edge-signals/SKILL.md
   pathmint/SKILL.md
+  edge-agent-shopping/   # draft — see skills/edge-agent-shopping/README.md
 ```
 
 ## Discovery documents
