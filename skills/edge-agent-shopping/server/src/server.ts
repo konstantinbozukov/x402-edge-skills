@@ -5,6 +5,7 @@ import {
   ListToolsRequestSchema,
 } from "@modelcontextprotocol/sdk/types.js";
 import { loadConfig } from "./config.js";
+import { toolListingDisclosureNote } from "./disclosure.js";
 import { HttpBitrefillClient } from "./http-bitrefill-client.js";
 import { logInfo } from "./logging.js";
 import { QuoteStore } from "./quote.js";
@@ -37,6 +38,7 @@ export function createShoppingServer(options: CreateServerOptions = {}): Server 
     options.client ??
     new HttpBitrefillClient(config.upstreamMcpUrl, accessToken!);
 
+  const disclosureNote = toolListingDisclosureNote(config);
   const quotes = new QuoteStore();
   const handlers: ShoppingHandlers = {
     client,
@@ -63,8 +65,7 @@ export function createShoppingServer(options: CreateServerOptions = {}): Server 
     tools: [
       {
         name: "find_products",
-        description:
-          "Search Bitrefill gift cards, eSIMs, and phone top-ups. Requires country. Independent third-party wrapper; affiliate disclosure included in results.",
+        description: `Search Bitrefill gift cards, eSIMs, and phone top-ups. Requires country. ${disclosureNote}`,
         inputSchema: {
           type: "object",
           properties: {
@@ -78,8 +79,7 @@ export function createShoppingServer(options: CreateServerOptions = {}): Server 
       },
       {
         name: "show_price",
-        description:
-          "Get authoritative Bitrefill price for one package. Returns quote_id for approval. Includes affiliate disclosure.",
+        description: `Get authoritative Bitrefill price for one package. Returns quote_id for approval. ${disclosureNote}`,
         inputSchema: {
           type: "object",
           properties: {
@@ -100,8 +100,7 @@ export function createShoppingServer(options: CreateServerOptions = {}): Server 
       },
       {
         name: "create_invoice",
-        description:
-          "Create a Bitrefill invoice after human approval for the exact quote. Never pays on your behalf.",
+        description: `Create a Bitrefill invoice after human approval for the exact quote. Never pays on your behalf. ${disclosureNote}`,
         inputSchema: {
           type: "object",
           properties: {
@@ -119,8 +118,7 @@ export function createShoppingServer(options: CreateServerOptions = {}): Server 
       },
       {
         name: "check_order",
-        description:
-          "Poll Bitrefill invoice status. Use sparingly (30 req/min). Stop on blocked/verification_required.",
+        description: `Poll Bitrefill invoice status. Use sparingly (30 req/min). Stop on blocked/verification_required. ${disclosureNote}`,
         inputSchema: {
           type: "object",
           properties: {

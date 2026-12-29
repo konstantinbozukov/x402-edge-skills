@@ -3,13 +3,14 @@ export const BITREFILL_OAUTH_RESOURCE = "https://api.bitrefill.com/mcp";
 
 export const AFFILIATE_CODE_PATTERN = /^[A-Za-z0-9]{6,16}$/;
 
-export const DISCLOSURE_SHORT =
-  "Affiliate disclosure: Konstantin Bozukov, the publisher of this tool, participates in Bitrefill's affiliate program and may earn a commission on purchases made through it. You buy directly from Bitrefill at Bitrefill's price.";
-
-export const INDEPENDENCE_NOTICE =
-  "This tool is independent of Bitrefill. It is not an official Bitrefill product, reseller, or approved partner listing.";
-
-export const OPENING_USER_MESSAGE = `${INDEPENDENCE_NOTICE} ${DISCLOSURE_SHORT}`;
+export {
+  DISCLOSURE_AFFILIATE_ACTIVE,
+  DISCLOSURE_NO_REFERRAL,
+  INDEPENDENCE_NOTICE,
+  affiliateDisclosureForConfig,
+  openingUserMessageForConfig,
+  toolListingDisclosureNote,
+} from "./disclosure.js";
 
 /** Payment methods that debit immediately — rejected in v1. */
 export const BLOCKED_PAYMENT_METHODS = new Set(["balance", "cashback"]);

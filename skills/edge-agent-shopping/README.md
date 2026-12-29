@@ -1,8 +1,20 @@
 # Edge Agent Shopping
 
-**Affiliate disclosure:** Konstantin Bozukov, the publisher of this tool, participates in Bitrefill's affiliate program and may earn a commission on purchases made through it. You buy directly from Bitrefill at Bitrefill's price.
+Independent MIT-licensed agent skill + local MCP wrapper for [Bitrefill](https://www.bitrefill.com) gift cards, eSIMs, and phone top-ups. This is **not** an official Bitrefill integration. The publisher has **applied** for Bitrefill's partner/affiliate program; acceptance and an affiliate code are **pending**.
 
-Independent MIT-licensed agent skill + local MCP wrapper for [Bitrefill](https://www.bitrefill.com) gift cards, eSIMs, and phone top-ups. This is **not** an official Bitrefill integration; partner/affiliate approval is pending.
+## Disclosure (configuration-dependent)
+
+What is true **today** in this public repository (no affiliate code in config):
+
+> This tool is independent of Bitrefill. No affiliate referral is attached to this connection, and the publisher does not earn a commission on purchases made through it. You buy directly from Bitrefill at Bitrefill's price.
+
+| `EDGE_AGENT_SHOPPING_AFFILIATE_CODE` | `EDGE_AGENT_SHOPPING_REFERRAL_OPT_OUT` | Wording |
+|--------------------------------------|----------------------------------------|---------|
+| unset or invalid | any | **No referral**, **no commission** (independence notice) |
+| valid code | `1` / `true` | **No referral**, **no commission** (opt-out) |
+| valid code | off | **Affiliate program** disclosure; commission **may** be earned |
+
+Affiliate-program language appears only in tool results, README sections, and skill text when a **valid code is configured and opt-out is off**.
 
 ## Status
 
@@ -16,7 +28,7 @@ Independent MIT-licensed agent skill + local MCP wrapper for [Bitrefill](https:/
 
 Bitrefill's remote MCP server can create invoices immediately. This stdio server:
 
-- Adds affiliate disclosure and referral URL handling (`?ref=` only when configured)
+- Adds configuration-appropriate disclosure and referral URL handling (`?ref=` only when configured and not opted out)
 - Blocks `balance` / `cashback` payment methods (immediate debit)
 - Requires human approval via MCP elicitation before `buy-products`
 - Re-checks price and single-use approval tokens
@@ -39,7 +51,7 @@ Environment variables:
 |----------|---------|
 | `BITREFILL_ACCESS_TOKEN` | User's OAuth access token for Bitrefill MCP (never commit) |
 | `EDGE_AGENT_SHOPPING_AFFILIATE_CODE` | Optional until approved; 6–16 `[A-Za-z0-9]` |
-| `EDGE_AGENT_SHOPPING_REFERRAL_OPT_OUT` | `1` to omit `?ref=` and commission wording for that session |
+| `EDGE_AGENT_SHOPPING_REFERRAL_OPT_OUT` | `1` to omit `?ref=` and use no-commission disclosure |
 | `EDGE_AGENT_SHOPPING_RELEASE` | `1` enforces valid code at startup (production releases) |
 
 Run:

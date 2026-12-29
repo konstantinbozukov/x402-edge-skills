@@ -2,20 +2,23 @@ import { describe, expect, it } from "vitest";
 import { loadConfig } from "../src/config.js";
 import {
   BITREFILL_MCP_BASE,
-  DISCLOSURE_SHORT,
-  OPENING_USER_MESSAGE,
+  DISCLOSURE_AFFILIATE_ACTIVE,
+  DISCLOSURE_NO_REFERRAL,
 } from "../src/constants.js";
+import {
+  openingUserMessageForConfig,
+} from "../src/disclosure.js";
 import { resolveCartDenominationField } from "../src/cart-schema.js";
 import { MockBitrefillClient } from "../src/mock-bitrefill-client.js";
 import { QuoteStore } from "../src/quote.js";
 import {
-  issueTestApproval,
   toolCheckOrder,
   toolCreateInvoice,
   toolFindProducts,
   toolShowPrice,
 } from "../src/shopping.js";
 import { safeLogLine } from "../src/logging.js";
+import { issueTestApproval } from "./test-helpers.js";
 
 function baseConfig(overrides: Record<string, string | undefined> = {}) {
   return loadConfig({
@@ -71,19 +74,69 @@ describe("referral configuration", () => {
   });
 });
 
+describe("disclosure in tool outputs", () => {
+  it("uses no-referral wording when no code is configured", async () => {
+    const cfg = baseConfig();
+    const mock = new MockBitrefillClient(BITREFILL_MCP_BASE, {});
+    const result = await toolShowPrice(handlers(mock, cfg), {
+      product_id: "amazon_com-usa",
+      package_denomination: "10",
+      country: "US",
+      payment_method: "bitcoin",
+    });
+    expect(result.affiliate_disclosure).toBe(DISCLOSURE_NO_REFERRAL);
+    expect(result.affiliate_disclosure).not.toMatch(/participates in Bitrefill's affiliate program/i);
+    expect(result.referral_attached).toBe(false);
+  });
+
+  it("uses no-referral wording when referral opt-out is on", async () => {
+    const cfg = baseConfig({
+      EDGE_AGENT_SHOPPING_AFFILIATE_CODE: "Ab12Cd34",
+      EDGE_AGENT_SHOPPING_REFERRAL_OPT_OUT: "1",
+    });
+    const mock = new MockBitrefillClient(BITREFILL_MCP_BASE, {
+      getProductDetails: "purchase_price: 10 USD",
+    });
+    const result = await toolShowPrice(handlers(mock, cfg), {
+      product_id: "amazon_com-usa",
+      package_denomination: "10",
+      country: "US",
+      payment_method: "bitcoin",
+    });
+    expect(result.affiliate_disclosure).toBe(DISCLOSURE_NO_REFERRAL);
+    expect(result.referral_attached).toBe(false);
+  });
+
+  it("uses affiliate-program wording when a valid code is configured", async () => {
+    const cfg = baseConfig({ EDGE_AGENT_SHOPPING_AFFILIATE_CODE: "Ab12Cd34" });
+    const mock = new MockBitrefillClient(cfg.upstreamMcpUrl, {
+      getProductDetails: "purchase_price: 10 USD",
+    });
+    const result = await toolShowPrice(handlers(mock, cfg), {
+      product_id: "amazon_com-usa",
+      package_denomination: "10",
+      country: "US",
+      payment_method: "bitcoin",
+    });
+    expect(result.affiliate_disclosure).toBe(DISCLOSURE_AFFILIATE_ACTIVE);
+    expect(result.referral_attached).toBe(true);
+  });
+});
+
 describe("find_products", () => {
   it("searches gift cards and eSIMs with disclosure", async () => {
+    const cfg = baseConfig();
     const mock = new MockBitrefillClient(BITREFILL_MCP_BASE, {
       searchProducts: "slug: amazon_com-usa",
     });
-    const result = await toolFindProducts(handlers(mock), {
+    const result = await toolFindProducts(handlers(mock, cfg), {
       query: "Amazon",
       intent: "buy a US gift card",
       country: "US",
       product_type: "gift_card",
     });
-    expect(result.opening_message).toBe(OPENING_USER_MESSAGE);
-    expect(result.affiliate_disclosure).toBe(DISCLOSURE_SHORT);
+    expect(result.opening_message).toBe(openingUserMessageForConfig(cfg));
+    expect(result.affiliate_disclosure).toBe(DISCLOSURE_NO_REFERRAL);
     expect(mock.calls[0].method).toBe("search-products");
     expect((mock.calls[0].args as { country: string }).country).toBe("US");
   });
@@ -111,7 +164,7 @@ describe("show_price", () => {
       country: "US",
       payment_method: "usdc_base",
     });
-    expect(result.affiliate_disclosure).toBe(DISCLOSURE_SHORT);
+    expect(result.affiliate_disclosure).toBe(DISCLOSURE_NO_REFERRAL);
     expect(result.quote_id).toBeTruthy();
     expect(result.purchase_price).toBe("10.50");
   });
@@ -203,7 +256,7 @@ describe("create_invoice approval gate", () => {
       quote_id: String(priced.quote_id),
       approval_id: approvalId,
     });
-    expect(invoice.affiliate_disclosure).toBe(DISCLOSURE_SHORT);
+    expect(invoice.affiliate_disclosure).toBe(DISCLOSURE_NO_REFERRAL);
     expect(invoice.invoice_id).toBeTruthy();
     expect(mock.upstreamUrl).toBe(BITREFILL_MCP_BASE);
     const buyCall = mock.calls.find((c) => c.method === "buy-products");
@@ -331,7 +384,7 @@ describe("check_order", () => {
       invoice_id: "inv-1",
     });
     expect(result.status).toBe("stopped");
-    expect(result.affiliate_disclosure).toBe(DISCLOSURE_SHORT);
+    expect(result.affiliate_disclosure).toBe(DISCLOSURE_NO_REFERRAL);
   });
 });
 

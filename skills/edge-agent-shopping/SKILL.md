@@ -1,6 +1,6 @@
 ---
 name: edge-agent-shopping
-description: Help a user find a Bitrefill gift card, eSIM, or phone top-up through Bitrefill's own MCP server (via this independent local wrapper), show Bitrefill's live price, disclose that the publisher may earn a referral commission, and require the human buyer's explicit approval before any invoice is created. Use when shopping for digital gift cards, travel eSIMs, or mobile refills—not for bills, prepaid cards, or balance top-ups.
+description: Help a user find a Bitrefill gift card, eSIM, or phone top-up through Bitrefill's own MCP server (via this independent local wrapper), show Bitrefill's live price, disclose referral status according to wrapper configuration, and require the human buyer's explicit approval before any invoice is created. Use when shopping for digital gift cards, travel eSIMs, or mobile refills—not for bills, prepaid cards, or balance top-ups.
 license: MIT
 metadata:
   homepage: https://github.com/konstantinbozukov/x402-edge-skills
@@ -16,9 +16,19 @@ tags:
 
 # Edge Agent Shopping (Bitrefill, independent)
 
-**Affiliate disclosure:** Konstantin Bozukov, the publisher of this tool, participates in Bitrefill's affiliate program and may earn a commission on purchases made through it. You buy directly from Bitrefill at Bitrefill's price.
+This skill is **not** an official Bitrefill product, reseller, or approved partner listing. The publisher has **applied** to Bitrefill's partner/affiliate program; acceptance and an affiliate code are **pending**.
 
-This skill is **not** an official Bitrefill product, reseller, or approved partner listing. Bitrefill's partner application for an affiliate code is in progress.
+## Disclosure (depends on wrapper configuration)
+
+Read `referral_attached` / `affiliate_disclosure` from tool results, or check env:
+
+| Configuration | What to tell the user |
+|---------------|----------------------|
+| **No** `EDGE_AGENT_SHOPPING_AFFILIATE_CODE` | This tool is **independent** of Bitrefill. **No** affiliate referral is attached and **no** commission is earned. You buy directly from Bitrefill. |
+| **`EDGE_AGENT_SHOPPING_REFERRAL_OPT_OUT=1`** (even if a code is set) | Same as above — no referral attached, **no** commission. |
+| **Valid code configured** and opt-out **off** | **Affiliate disclosure:** Konstantin Bozukov, the publisher of this tool, participates in Bitrefill's affiliate program and may earn a commission on purchases made through it. You buy directly from Bitrefill at Bitrefill's price. |
+
+Do **not** use affiliate-program or commission language unless a valid referral code is configured and opt-out is off.
 
 ## When to use
 
@@ -30,11 +40,13 @@ Do **not** use for bill payments, prepaid Visa, account balance deposits, bulk c
 
 ## Required first message to the user
 
-Say this before searching:
+Use the row from the disclosure table that matches the wrapper's current configuration **before** searching. Example when **no code** is configured (default for this public repo today):
 
-> I'm independent of Bitrefill. This tool uses my Bitrefill affiliate referral when configured, and I may earn a commission if you buy through it. You buy directly from Bitrefill. **Affiliate disclosure:** Konstantin Bozukov, the publisher of this tool, participates in Bitrefill's affiliate program and may earn a commission on purchases made through it.
+> This tool is independent of Bitrefill. No affiliate referral is attached to this connection, and the publisher does not earn a commission on purchases made through it. You buy directly from Bitrefill at Bitrefill's price.
 
-If no referral code is configured in the wrapper, say clearly that **no referral is attached** and do not claim commission will be earned.
+When a **valid code** is later configured:
+
+> I'm independent of Bitrefill. This connection uses my Bitrefill affiliate referral. **Affiliate disclosure:** Konstantin Bozukov, the publisher of this tool, participates in Bitrefill's affiliate program and may earn a commission on purchases made through it. You buy directly from Bitrefill.
 
 ## Connect (important)
 
@@ -64,9 +76,9 @@ Example `mcp.json` fragment (Cursor / Claude Code):
 }
 ```
 
-OAuth: sign in to **your** Bitrefill account. Use resource indicator `https://api.bitrefill.com/mcp` per [Bitrefill's partner guide](https://docs.bitrefill.com/docs/mcp-partner-integration-guide). The wrapper forwards to `https://api.bitrefill.com/mcp?ref=<CODE>` when a valid code is configured.
+OAuth: sign in to **your** Bitrefill account. Use resource indicator `https://api.bitrefill.com/mcp` per [Bitrefill's partner guide](https://docs.bitrefill.com/docs/mcp-partner-integration-guide). The wrapper forwards to `https://api.bitrefill.com/mcp?ref=<CODE>` only when a valid code is configured and opt-out is off.
 
-**Referral code:** `EDGE_AGENT_SHOPPING_AFFILIATE_CODE` must match `^[A-Za-z0-9]{6,16}$` (case-sensitive). Unknown codes are silently ignored by Bitrefill—this tool must not claim an active referral without a configured code. Users may set `EDGE_AGENT_SHOPPING_REFERRAL_OPT_OUT=1` to connect without `?ref=`.
+**Referral code:** `EDGE_AGENT_SHOPPING_AFFILIATE_CODE` must match `^[A-Za-z0-9]{6,16}$` (case-sensitive). Unknown codes are silently ignored by Bitrefill—do not claim an active referral without a configured code. Users may set `EDGE_AGENT_SHOPPING_REFERRAL_OPT_OUT=1` to connect without `?ref=` and without commission disclosure.
 
 Release builds (`EDGE_AGENT_SHOPPING_RELEASE=1` or `NODE_ENV=production`) fail fast without a valid code unless referral opt-out is enabled.
 
@@ -75,7 +87,7 @@ Release builds (`EDGE_AGENT_SHOPPING_RELEASE=1` or `NODE_ENV=production`) fail f
 | Tool | Purpose |
 |------|---------|
 | `find_products` | `search-products` with country (required), intent, query; max 5 results |
-| `show_price` | `get-product-details` + creates a `quote_id`; repeat disclosure |
+| `show_price` | `get-product-details` + creates a `quote_id`; configuration-appropriate disclosure |
 | `create_invoice` | After **human approval** for the exact quote; calls `buy-products` with `return_payment_link: true` |
 | `check_order` | `get-invoice-by-id`; poll only when the user asks (10–30s interval, respect 30/min) |
 

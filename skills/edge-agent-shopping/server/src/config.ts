@@ -46,13 +46,13 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): ShoppingConfig
   let referralStatusMessage: string;
   if (referralOptOut) {
     referralStatusMessage =
-      "Referral attribution is turned off in your local configuration. No affiliate code is sent to Bitrefill for this connection.";
+      "Referral attribution is turned off in your local configuration. No affiliate code is sent to Bitrefill; no commission is earned on purchases through this connection.";
   } else if (affiliateCode) {
     referralStatusMessage =
       "A Bitrefill affiliate referral code is configured for this connection. If you buy, the publisher may earn a commission on delivered orders per Bitrefill's program terms.";
   } else {
     referralStatusMessage =
-      "No affiliate referral code is configured. Purchases through this tool are not attributed for commission until a code is set. Bitrefill silently ignores unknown codes, so this tool does not claim an active referral without a configured code.";
+      "No affiliate referral code is configured. No referral is attached and no commission is earned on purchases through this connection until a valid code is set.";
   }
 
   return {
