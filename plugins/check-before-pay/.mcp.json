@@ -1,0 +1,9 @@
+{
+  "mcpServers": {
+    "check-before-pay": {
+      "type": "stdio",
+      "command": "npx",
+      "args": ["-y", "@konstantinbozukov/check-before-pay", "check-before-pay-mcp"]
+    }
+  }
+}

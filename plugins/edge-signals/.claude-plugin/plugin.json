@@ -1,0 +1,15 @@
+{
+  "name": "edge-signals",
+  "displayName": "Edge Signals",
+  "version": "1.0.0",
+  "description": "Remote MCP for Edge Signals (signals.edge.report): live EVM gas, token-risk, graded token verdicts, wallet balances, crypto brief, Polymarket, and funding signals. Pay per call in USDC on Base via x402.",
+  "author": {
+    "name": "Konstantin Bozukov",
+    "email": "hello@edge.report",
+    "url": "https://signals.edge.report?ref=agent-plugins"
+  },
+  "homepage": "https://signals.edge.report?ref=agent-plugins",
+  "repository": "https://github.com/konstantinbozukov/x402-edge-skills",
+  "license": "MIT",
+  "keywords": ["x402", "mcp", "edge-signals", "usdc", "base", "crypto", "gas", "token-risk"]
+}

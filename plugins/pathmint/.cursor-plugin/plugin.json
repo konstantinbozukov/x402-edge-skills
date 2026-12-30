@@ -1,0 +1,13 @@
+{
+  "name": "pathmint",
+  "version": "1.0.0",
+  "description": "Remote MCP for Pathmint (pathmint.edge.report): ping x402 sellers live vs ghost, listing vs live 402 price, seller payments, seller vet bundle, pay-clearance compile, and Messari gate. USDC on Base via x402.",
+  "author": {
+    "name": "Konstantin Bozukov",
+    "email": "hello@edge.report"
+  },
+  "homepage": "https://pathmint.edge.report?ref=agent-plugins",
+  "repository": "https://github.com/konstantinbozukov/x402-edge-skills",
+  "license": "MIT",
+  "keywords": ["x402", "mcp", "pathmint", "seller-check", "usdc", "base"]
+}

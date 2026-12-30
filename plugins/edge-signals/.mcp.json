@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "edge-signals": {
+      "type": "http",
+      "url": "https://signals.edge.report/mcp?ref=agent-plugins"
+    }
+  }
+}
