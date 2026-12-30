@@ -1,0 +1,32 @@
+{
+  "name": "x402-edge-skills",
+  "interface": {
+    "displayName": "x402 Edge Skills"
+  },
+  "plugins": [
+    {
+      "name": "edge-signals",
+      "source": { "source": "local", "path": "./plugins/edge-signals" },
+      "policy": { "installation": "AVAILABLE", "authentication": "ON_USE" },
+      "category": "Developer Tools"
+    },
+    {
+      "name": "pathmint",
+      "source": { "source": "local", "path": "./plugins/pathmint" },
+      "policy": { "installation": "AVAILABLE", "authentication": "ON_USE" },
+      "category": "Developer Tools"
+    },
+    {
+      "name": "vouch",
+      "source": { "source": "local", "path": "./plugins/vouch" },
+      "policy": { "installation": "AVAILABLE", "authentication": "ON_USE" },
+      "category": "Developer Tools"
+    },
+    {
+      "name": "check-before-pay",
+      "source": { "source": "local", "path": "./plugins/check-before-pay" },
+      "policy": { "installation": "AVAILABLE", "authentication": "ON_USE" },
+      "category": "Developer Tools"
+    }
+  ]
+}

@@ -6,6 +6,30 @@ Agent Skills that teach AI coding agents (Claude Code, Cursor, Codex, and other 
 |---|---|---|
 | [`edge-signals`](skills/edge-signals/SKILL.md) | [signals.edge.report](https://signals.edge.report) | Live EVM gas fees, token-risk / honeypot checks, graded token verdicts (single and batch), wallet balances, nonce and ERC20 balances, token prices, crypto news brief, Polymarket odds, Hyperliquid funding signals |
 | [`pathmint`](skills/pathmint/SKILL.md) | [pathmint.edge.report](https://pathmint.edge.report) | Checks before paying an x402 seller: live/dead ping, listing vs live price check, seller payment history, CLEAR/CAUTION/ABORT clearance, live sellers for a job, Messari pay gate |
+| [`vouch`](skills/vouch/SKILL.md) | [vouch.edge.report](https://vouch.edge.report) | npm/PyPI package screening before install (`ok` \| `caution` \| `block`) |
+| [`check-before-pay`](skills/check-before-pay/SKILL.md) | Pathmint + Edge Signals (via npm MCP) | Vet an x402 seller and an ERC-20 before spending USDC |
+
+## Install as a plugin
+
+This repository is an [Agent Plugins](https://agent-plugins.org) marketplace with four plugins under `plugins/` (`edge-signals`, `pathmint`, `vouch`, `check-before-pay`). Each bundles an Agent Skill and MCP config (remote streamable HTTP for the three shops; local stdio for check-before-pay).
+
+### Claude Code
+
+```bash
+/plugin marketplace add konstantinbozukov/x402-edge-skills
+/plugin install edge-signals@x402-edge-skills
+/plugin install pathmint@x402-edge-skills
+/plugin install vouch@x402-edge-skills
+/plugin install check-before-pay@x402-edge-skills
+```
+
+Validate manifests locally: `python3 scripts/validate.py` and, if installed, `claude plugin validate .`
+
+### Agent Plugins–compatible clients
+
+Point the client at this repo (or a subdirectory under `plugins/<name>/`). Portable manifests live at `plugins/<name>/plugin.json`, skills at `plugins/<name>/skills/*/SKILL.md`, and MCP at `plugins/<name>/mcp.json`.
+
+Root marketplaces: `.claude-plugin/marketplace.json` (Claude Code), `.cursor-plugin/marketplace.json` (Cursor), `.agents/plugins/marketplace.json` (Codex).
 
 ## Install
 
@@ -20,6 +44,8 @@ Install one skill only:
 ```bash
 npx skills add konstantinbozukov/x402-edge-skills --skill edge-signals
 npx skills add konstantinbozukov/x402-edge-skills --skill pathmint
+npx skills add konstantinbozukov/x402-edge-skills --skill vouch
+npx skills add konstantinbozukov/x402-edge-skills --skill check-before-pay
 ```
 
 Manual install: copy the skill folder into your agent's skills directory.
@@ -45,15 +71,28 @@ Paying needs a wallet with USDC on Base that your agent controls. Only pay withi
 ## Layout
 
 ```
+.claude-plugin/marketplace.json
+.cursor-plugin/marketplace.json
+.agents/plugins/marketplace.json
+plugins/
+  edge-signals/   # plugin.json, mcp.json, skills/edge-signals/SKILL.md
+  pathmint/
+  vouch/
+  check-before-pay/
 skills/
   edge-signals/SKILL.md
   pathmint/SKILL.md
+  vouch/SKILL.md
+  check-before-pay/SKILL.md
+scripts/
+  validate.py
 ```
 
 ## Discovery documents
 
 - Edge Signals: [llms.txt](https://signals.edge.report/llms.txt), [catalog](https://signals.edge.report/v1/catalog), [OpenAPI](https://signals.edge.report/openapi.json), [x402 manifest](https://signals.edge.report/.well-known/x402)
 - Pathmint: [llms.txt](https://pathmint.edge.report/llms.txt), [catalog](https://pathmint.edge.report/v1/catalog), [OpenAPI](https://pathmint.edge.report/openapi.json), [x402 manifest](https://pathmint.edge.report/.well-known/x402)
+- Vouch: [llms.txt](https://vouch.edge.report/llms.txt), [catalog](https://vouch.edge.report/v1/catalog), [x402 manifest](https://vouch.edge.report/.well-known/x402)
 
 Other drop-in integrations (MCP config, LangChain, CrewAI, OpenAI Agents SDK, ElizaOS): [edge-signals-kits](https://github.com/konstantinbozukov/edge-signals-kits).
 

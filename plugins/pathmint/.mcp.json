@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "pathmint": {
+      "type": "http",
+      "url": "https://pathmint.edge.report/mcp?ref=agent-plugins"
+    }
+  }
+}
