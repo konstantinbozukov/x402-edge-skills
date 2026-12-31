@@ -334,14 +334,6 @@ def merged_agent_command_keys(info: dict) -> tuple[set[str], set[str]]:
     return set(agents.keys()), set(commands.keys())
 
 
-def assert_opencode_agents_commands(label: str, info: dict) -> None:
-    agents, commands = merged_agent_command_keys(info)
-    for name in ("vouch-screener", "x402-vetter"):
-        check(name in agents, f"{label}: missing agent {name}")
-    for name in ("vouch-package", "vet-x402"):
-        check(name in commands, f"{label}: missing command {name}")
-
-
 def parse_opencode_debug_documents(stdout: str) -> list[dict]:
     raw = stdout.strip()
     if raw.startswith("["):
@@ -413,11 +405,19 @@ def verify_opencode_client_config(opencode_dir: Path) -> None:
             infos = parse_opencode_debug_documents(proc.stdout)
             check(bool(infos), f"{label}: debug config produced no documents")
             merged_servers: dict = {}
+            all_agents: set[str] = set()
+            all_commands: set[str] = set()
             for info in infos:
                 merged_servers.update(opencode_mcp_servers(info.get("mcp") or {}))
-                assert_opencode_agents_commands(label, info)
+                agents, commands = merged_agent_command_keys(info)
+                all_agents |= agents
+                all_commands |= commands
             for name in ("vouch", "pathmint", "edge-signals"):
                 check(name in merged_servers, f"{label}: merged config missing MCP {name}")
+            for name in ("vouch-screener", "x402-vetter"):
+                check(name in all_agents, f"{label}: missing agent {name}")
+            for name in ("vouch-package", "vet-x402"):
+                check(name in all_commands, f"{label}: missing command {name}")
             print(f"  {label}: debug config OK ({len(merged_servers)} MCP servers)")
         except Exception as exc:  # noqa: BLE001
             failures.append(f"{label}: {exc}")
