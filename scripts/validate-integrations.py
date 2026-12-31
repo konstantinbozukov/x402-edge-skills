@@ -208,6 +208,8 @@ def validate_goose_doc_commands(root: Path) -> None:
         print("  goose doc commands: parse-check only (goose binary not installed)")
         return
     for cmd in commands:
+        if goose_bin:
+            cmd = cmd.replace("goose ", f"{goose_bin} ", 1)
         proc = subprocess.run(
             cmd,
             shell=True,

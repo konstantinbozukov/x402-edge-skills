@@ -38,8 +38,9 @@ run_goose_from_readme() {
     fi
     [[ "$line" =~ ^goose ]] || continue
     echo ">>> $line"
+    cmd="${line/goose /"$GOOSE" }"
     set +e
-    out=$(eval "$line" 2>&1)
+    out=$(eval "$cmd" 2>&1)
     code=$?
     set -e
   if [[ "$line" == *"goose run"* ]]; then
