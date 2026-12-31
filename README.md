@@ -84,17 +84,50 @@ skills/
   pathmint/SKILL.md
   vouch/SKILL.md
   check-before-pay/SKILL.md
+gemini-extension.json
+GEMINI.md
+commands/edge/
+integrations/
+  gemini/
+  goose/
+  opencode/
 scripts/
   validate.py
+  validate-integrations.py
 ```
 
 ## Discovery documents
 
 - Edge Signals: [llms.txt](https://signals.edge.report/llms.txt), [catalog](https://signals.edge.report/v1/catalog), [OpenAPI](https://signals.edge.report/openapi.json), [x402 manifest](https://signals.edge.report/.well-known/x402)
 - Pathmint: [llms.txt](https://pathmint.edge.report/llms.txt), [catalog](https://pathmint.edge.report/v1/catalog), [OpenAPI](https://pathmint.edge.report/openapi.json), [x402 manifest](https://pathmint.edge.report/.well-known/x402)
-- Vouch: [llms.txt](https://vouch.edge.report/llms.txt), [catalog](https://vouch.edge.report/v1/catalog), [x402 manifest](https://vouch.edge.report/.well-known/x402)
+- Vouch: [llms.txt](https://vouch.edge.report/llms.txt), [catalog](https://vouch.edge.report/v1/catalog), [OpenAPI](https://vouch.edge.report/openapi.json), [x402 manifest](https://vouch.edge.report/.well-known/x402)
 
 Other drop-in integrations (MCP config, LangChain, CrewAI, OpenAI Agents SDK, ElizaOS): [edge-signals-kits](https://github.com/konstantinbozukov/edge-signals-kits).
+
+## Gemini CLI extension
+
+Install from the repository root (`gemini-extension.json`, context, slash commands, remote MCP with `?ref=gemini-cli`):
+
+```bash
+gemini extensions install https://github.com/konstantinbozukov/x402-edge-skills
+```
+
+Details: [integrations/gemini/README.md](integrations/gemini/README.md).
+
+## goose recipes
+
+```bash
+goose recipe validate integrations/goose/vouch-dependency-check.yaml
+goose run --recipe integrations/goose/vet-x402-payment.yaml \
+  --params 'seller_url=https://signals.edge.report/v1/gas?ref=goose' \
+  --params amount_usd=0.01 --params max_spend_usdc=0.15
+```
+
+Examples use **repeated `--params`** (goose 1.64.0). Details: [integrations/goose/README.md](integrations/goose/README.md).
+
+## OpenCode
+
+**Copy or merge** [integrations/opencode/](integrations/opencode/) into **your project root** (where `opencode.json` lives) and run OpenCode from that project — not from this repo. Default **[opencode.json](integrations/opencode/opencode.json)** is for **opencode-ai@1.19.6** (flat `mcp`); **[v2/opencode.json](integrations/opencode/v2/opencode.json)** for **@opencode/cli@2.7.0**. Retry `mcp list` once if servers were just added. Details: [integrations/opencode/README.md](integrations/opencode/README.md).
 
 ## Contact
 

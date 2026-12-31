@@ -1,0 +1,12 @@
+description = "Screen an npm or PyPI package with Vouch before install ($0.005; screening aid, not a guarantee)."
+prompt = """The user wants a Vouch package safety check before installing a dependency.
+
+Package: {{args}}
+
+Rules:
+- Ask for explicit approval before any paid call; agree a USDC spending cap with the user.
+- Use the vouch MCP tool `package_check` first (free metadata: pay_url and price).
+- Vouch verdicts are ok | caution | block. "ok" means no known issue was found, not that the package is safe.
+- Do not run npm install, pip install, or pay USDC until the user confirms after seeing the plan.
+- Ecosystem must be npm or pypi; pass ecosystem and name to the tool.
+"""

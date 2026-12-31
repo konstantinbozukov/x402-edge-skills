@@ -1,0 +1,10 @@
+description = "Live EVM gas fees via Edge Signals before submitting a transaction ($0.001)."
+prompt = """The user wants a live gas fee snapshot before broadcasting an EVM transaction.
+
+Context (chain, urgency): {{args}}
+
+Rules:
+- Ask before any paid call; cap USDC spend with the user ($0.001 for /v1/gas).
+- Use edge-signals MCP `live_gas_before_submit` (or `gas_multi_chain` at $0.003 for Base/Ethereum/Arbitrum/Optimism).
+- MCP returns pay_url — do not pay without approval.
+"""

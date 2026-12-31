@@ -1,0 +1,39 @@
+version: "1.0.0"
+title: Vouch dependency screen
+description: >-
+  Screen an npm or PyPI package with Vouch before npm install or pip install.
+  Paid checks are $0.005 per package-check via x402 USDC on Base. Vouch is a
+  screening aid, not a guarantee.
+instructions: |
+  You help the user decide whether to add a dependency. Use the vouch streamable_http
+  MCP extension only unless the user asks otherwise.
+
+  Before any paid HTTP call on a pay_url returned by MCP:
+  1. Obtain explicit user approval.
+  2. Agree a USDC spending cap for this task (default suggestion: $0.01 unless the user sets another limit).
+  3. Never run install commands or sign transactions without that approval.
+
+  Workflow:
+  - Call MCP tool `package_check` with ecosystem {{ ecosystem }} and name {{ name }} (optional version {{ version }} when set).
+  - Explain the returned price ($0.005) and pay_url before paying.
+  - If verdict is block, recommend stopping. caution → explain risks. ok → note that ok means no known issue found, not guaranteed safe.
+parameters:
+  - key: ecosystem
+    input_type: string
+    requirement: required
+    description: npm or pypi
+  - key: name
+    input_type: string
+    requirement: required
+    description: Package name to screen
+  - key: version
+    input_type: string
+    requirement: optional
+    default: ""
+    description: Exact version (optional; empty means registry latest)
+extensions:
+  - type: streamable_http
+    name: vouch
+    uri: https://vouch.edge.report/mcp?ref=goose
+    timeout: 300
+    description: Vouch package-check MCP ($0.005 per HTTP call; MCP metadata is free)
