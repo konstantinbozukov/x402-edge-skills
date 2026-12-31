@@ -84,8 +84,10 @@ skills/
   pathmint/SKILL.md
   vouch/SKILL.md
   check-before-pay/SKILL.md
+integrations/opencode/
 scripts/
   validate.py
+  validate-integrations.py
 ```
 
 ## Discovery documents
@@ -95,6 +97,10 @@ scripts/
 - Vouch: [llms.txt](https://vouch.edge.report/llms.txt), [catalog](https://vouch.edge.report/v1/catalog), [x402 manifest](https://vouch.edge.report/.well-known/x402)
 
 Other drop-in integrations (MCP config, LangChain, CrewAI, OpenAI Agents SDK, ElizaOS): [edge-signals-kits](https://github.com/konstantinbozukov/edge-signals-kits).
+
+## OpenCode
+
+Merge [integrations/opencode/opencode.json](integrations/opencode/opencode.json) and `.opencode/` into your project; slash commands `/vouch-package` and `/vet-x402`. Remote MCP uses `?ref=opencode`. Details: [integrations/opencode/README.md](integrations/opencode/README.md).
 
 ## Contact
 

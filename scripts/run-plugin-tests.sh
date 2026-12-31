@@ -13,6 +13,9 @@ echo
 echo "--- python3 scripts/validate-json-schema.py ---"
 python3 scripts/validate-json-schema.py "$ROOT"
 echo
+echo "--- python3 scripts/validate-integrations.py ---"
+python3 scripts/validate-integrations.py "$ROOT"
+echo
 if command -v claude >/dev/null 2>&1; then
   echo "--- claude plugin validate . ---"
   claude plugin validate "$ROOT" || true
