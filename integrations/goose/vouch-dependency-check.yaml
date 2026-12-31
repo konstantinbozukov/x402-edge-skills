@@ -17,6 +17,10 @@ instructions: |
   - Call MCP tool `package_check` with ecosystem {{ ecosystem }} and name {{ name }} (optional version {{ version }} when set).
   - Explain the returned price ($0.005) and pay_url before paying.
   - If verdict is block, recommend stopping. caution → explain risks. ok → note that ok means no known issue found, not guaranteed safe.
+prompt: |
+  Screen {{ ecosystem }} package {{ name }} with Vouch before install{% if version %} (version {{ version }}){% endif %}.
+
+  Before any paid HTTP call on a pay_url from MCP: obtain explicit user approval, agree a USDC spending cap (suggest $0.01 unless the user sets another limit), and never auto-pay or run install commands without that approval.
 parameters:
   - key: ecosystem
     input_type: string
