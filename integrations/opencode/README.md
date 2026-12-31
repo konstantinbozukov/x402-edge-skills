@@ -1,15 +1,25 @@
 # OpenCode configuration
 
-OpenCode loads MCP from **`opencode.json` in the project directory you run commands from** — not the monorepo root unless you copy this folder there.
+OpenCode reads **`opencode.json` in the directory you run commands from**. This repository only ships templates — **copy or merge** them into **your project root** (the folder that will hold `opencode.json`). Do **not** run `opencode mcp list` from the root of `x402-edge-skills` unless you copied the config there.
+
+Right after adding servers, **`opencode mcp list` can be empty for a few seconds** while the background service starts — wait and **retry** once.
 
 ## Which CLI package?
 
-| Package | Version tested | Install (current docs) | MCP config shape |
-|---------|----------------|------------------------|------------------|
-| **`@opencode/cli@2.7.0`** | 2.7.0 | `npm install -g @opencode/cli` ([opencode.ai](https://opencode.ai/docs/)) | `mcp.servers` (see [opencode.v2.json](opencode.v2.json)) |
-| **`opencode-ai`** | 1.19.6 | legacy npm meta-package; still resolves to OpenCode 1.x | server names **directly under `mcp`** (see [opencode.json](opencode.json)) |
+Most installs still use the legacy npm name **`opencode-ai`** (OpenCode 1.x). The site docs target **`@opencode/cli`** (2.x). Both are supported here.
 
-The default **[opencode.json](opencode.json)** uses the **v1.19 flat `mcp`** layout so `opencode-ai@1.19.6` sees all three remote shops. **`opencode.v2.json`** is the same servers/agents/commands in **`mcp.servers`** form for `@opencode/cli` 2.x — copy/rename to `opencode.json` if you only use v2.
+| Package | Version tested | MCP config in this repo |
+|---------|----------------|-------------------------|
+| **`opencode-ai@1.19.6`** | 1.19.6 | **[opencode.json](opencode.json)** — servers directly under `mcp` (v1 layout). `mcp.servers` is **ignored** (shows `mcp: {}`). |
+| **`@opencode/cli@2.7.0`** | 2.7.0 | **[v2/opencode.json](v2/opencode.json)** — `mcp.servers` layout. The v1 flat file also **normalizes** in v2 when you use `--standalone debug config`. |
+
+Install:
+
+```bash
+npm install -g opencode-ai@1.19.6    # most common today
+# or
+npm install -g @opencode/cli         # current opencode.ai docs (2.7.0 tested)
+```
 
 Remote MCP URLs use `?ref=opencode`. Shop OpenAPI:
 
@@ -17,36 +27,43 @@ Remote MCP URLs use `?ref=opencode`. Shop OpenAPI:
 - https://pathmint.edge.report/openapi.json?ref=opencode
 - https://signals.edge.report/openapi.json?ref=opencode
 
-## Adopt in a project (non-destructive)
+## Adopt in your project (non-destructive)
 
 ```bash
-mkdir -p my-project/.opencode/commands my-project/.opencode/agents
-cp integrations/opencode/opencode.json my-project/opencode.json
-cp integrations/opencode/.opencode/commands/*.md my-project/.opencode/commands/
-cp integrations/opencode/.opencode/agents/*.md my-project/.opencode/agents/
+PROJECT=path/to/my-project
+mkdir -p "$PROJECT/.opencode/commands" "$PROJECT/.opencode/agents"
+
+# opencode-ai 1.x (default)
+cp integrations/opencode/opencode.json "$PROJECT/opencode.json"
+
+# @opencode/cli 2.x only — copy v2 layout instead (or merge mcp.servers by hand)
+# cp integrations/opencode/v2/opencode.json "$PROJECT/opencode.json"
+
+cp integrations/opencode/.opencode/commands/*.md "$PROJECT/.opencode/commands/"
+cp integrations/opencode/.opencode/agents/*.md "$PROJECT/.opencode/agents/"
 ```
 
-If `my-project/opencode.json` already exists, merge the `mcp`, `agents`, and `commands` sections manually — do not overwrite.
+If `$PROJECT/opencode.json` already exists, **merge** the `mcp`, `agents`, and `commands` sections — do not overwrite blindly.
 
-## Verify MCP (run from `my-project/`, not repo root)
+## Verify (from `$PROJECT/`, not this repo)
 
 ```bash
-cd my-project
-opencode debug config          # v1.19: should list vouch, pathmint, edge-signals under mcp
-opencode mcp list              # may show "No MCP servers" for a few seconds while the background service starts; retry
+cd "$PROJECT"
+opencode mcp list
+opencode debug config    # v1: flat mcp + merged agent/command from .opencode/
 ```
 
-For **`@opencode/cli` 2.7.0** only:
+For **`@opencode/cli@2.7.0`** with the v2 file:
 
 ```bash
-cd my-project
-opencode --standalone debug config   # merged config shows mcp.servers (v2 normalizes flat mcp too)
+cd "$PROJECT"
+opencode --standalone debug config
 ```
 
-CLI setup (writes project `opencode.json` — merge carefully if you already have one):
+Optional CLI setup (writes `opencode.json` — merge carefully if you already copied ours):
 
 ```bash
-cd my-project
+cd "$PROJECT"
 opencode mcp add vouch --url 'https://vouch.edge.report/mcp?ref=opencode'
 opencode mcp add pathmint --url 'https://pathmint.edge.report/mcp?ref=opencode'
 opencode mcp add edge-signals --url 'https://signals.edge.report/mcp?ref=opencode'
@@ -63,6 +80,9 @@ Markdown sources: `.opencode/commands/` and `.opencode/agents/`.
 
 ## check-before-pay (optional)
 
-In **opencode.json**, `check-before-pay` is a local server with `"enabled": false` (v1). In **opencode.v2.json** it uses `"disabled": true`. Enable only after the user opts in and sets optional env vars. Without `X402_PAYER_PRIVATE_KEY`, tools return `payment_required` only.
+**v1** [`opencode.json`](opencode.json): local server with `"enabled": false`.  
+**v2** [`v2/opencode.json`](v2/opencode.json): `"disabled": true`.  
+
+Enable only after the user opts in. Without `X402_PAYER_PRIVATE_KEY`, tools return `payment_required` only.
 
 Contact: hello@edge.report

@@ -127,7 +127,7 @@ Examples use **repeated `--params`** (goose 1.64.0). Details: [integrations/goos
 
 ## OpenCode
 
-Copy [integrations/opencode/](integrations/opencode/) into a **project directory** that will contain `opencode.json`; run `opencode mcp list` from that directory (not from this repo root unless you copy the config there). Default `opencode.json` targets **opencode-ai@1.19.6**; see **opencode.v2.json** for `@opencode/cli@2.7.0`. Details: [integrations/opencode/README.md](integrations/opencode/README.md).
+**Copy or merge** [integrations/opencode/](integrations/opencode/) into **your project root** (where `opencode.json` lives) and run OpenCode from that project — not from this repo. Default **[opencode.json](integrations/opencode/opencode.json)** is for **opencode-ai@1.19.6** (flat `mcp`); **[v2/opencode.json](integrations/opencode/v2/opencode.json)** for **@opencode/cli@2.7.0**. Retry `mcp list` once if servers were just added. Details: [integrations/opencode/README.md](integrations/opencode/README.md).
 
 ## Contact
 

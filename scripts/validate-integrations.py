@@ -181,6 +181,12 @@ def extract_bash_goose_commands(*paths: Path) -> list[str]:
 def validate_goose_doc_commands(root: Path) -> None:
     """Parse-check goose examples: repeated --params only (goose 1.64.0)."""
     paths = [root / "integrations" / "goose" / "README.md", root / "README.md"]
+    for md in root.rglob("*.md"):
+        if "node_modules" in md.parts:
+            continue
+        text = md.read_text(errors="replace")
+        if "--params" in text and BAD_GOOSE_PARAMS_RE.search(text):
+            failures.append(f"{md}: comma-joined --params (use repeated flags for goose 1.64.0)")
     commands = extract_bash_goose_commands(*paths)
     check(len(commands) >= 4, "goose README: expected at least 4 documented goose commands")
     for cmd in commands:
@@ -288,8 +294,8 @@ def validate_opencode(root: Path) -> list[str]:
         return []
     urls: list[str] = []
     urls.extend(validate_opencode_file(cfg_path, expect_flat=True))
-    v2_path = root / "integrations" / "opencode" / "opencode.v2.json"
-    check(v2_path.is_file(), "integrations/opencode/opencode.v2.json missing (for @opencode/cli@2.7.0)")
+    v2_path = root / "integrations" / "opencode" / "v2" / "opencode.json"
+    check(v2_path.is_file(), "integrations/opencode/v2/opencode.json missing (for @opencode/cli@2.7.0)")
     if v2_path.is_file():
         urls.extend(validate_opencode_file(v2_path, expect_flat=False))
     base = root / "integrations" / "opencode"
@@ -307,39 +313,79 @@ def validate_opencode(root: Path) -> list[str]:
         body = readme.read_text()
         check("opencode-ai@1.19.6" in body, "opencode README must pin opencode-ai@1.19.6")
         check("@opencode/cli@2.7.0" in body, "opencode README must pin @opencode/cli@2.7.0")
-        check("project directory" in body.lower(), "opencode README must say to run from project directory")
-        check("few seconds" in body.lower(), "opencode README must note mcp list warmup delay")
+        check(
+            "project directory" in body.lower() or "project root" in body.lower(),
+            "opencode README must say to run from the user's project (not this repo)",
+        )
+        check("few seconds" in body.lower() or "retry" in body.lower(), "opencode README must note mcp list warmup/retry")
+        check("v2/opencode.json" in body, "opencode README must reference v2/opencode.json")
+        check("project root" in body.lower() or "your project" in body.lower(), "opencode README must say copy to project root")
     verify_opencode_client_config(base)
     return urls
 
 
+def merged_agent_command_keys(info: dict) -> tuple[set[str], set[str]]:
+    agents = info.get("agents") or info.get("agent") or {}
+    commands = info.get("commands") or info.get("command") or {}
+    if not isinstance(agents, dict):
+        agents = {}
+    if not isinstance(commands, dict):
+        commands = {}
+    return set(agents.keys()), set(commands.keys())
+
+
+def assert_opencode_agents_commands(label: str, info: dict) -> None:
+    agents, commands = merged_agent_command_keys(info)
+    for name in ("vouch-screener", "x402-vetter"):
+        check(name in agents, f"{label}: missing agent {name}")
+    for name in ("vouch-package", "vet-x402"):
+        check(name in commands, f"{label}: missing command {name}")
+
+
+def parse_opencode_debug_documents(stdout: str) -> list[dict]:
+    raw = stdout.strip()
+    if raw.startswith("["):
+        docs = json.loads(raw)
+        return [d.get("info") or {} for d in docs if isinstance(d, dict) and d.get("type") == "document"]
+    if raw.startswith("{"):
+        return [json.loads(raw)]
+    return []
+
+
 def verify_opencode_client_config(opencode_dir: Path) -> None:
     """Load shipped configs with opencode-ai@1.19.6 and @opencode/cli@2.7.0."""
-    for label, cfg_name, npx_pkg, extra_args in (
+    scenarios = (
         (
             "opencode-ai@1.19.6",
-            "opencode.json",
+            opencode_dir / "opencode.json",
             "opencode-ai@1.19.6",
             ["mcp", "list"],
         ),
         (
+            "opencode-ai@1.19.6 debug",
+            opencode_dir / "opencode.json",
+            "opencode-ai@1.19.6",
+            ["debug", "config"],
+        ),
+        (
             "@opencode/cli@2.7.0 (flat opencode.json)",
-            "opencode.json",
+            opencode_dir / "opencode.json",
             "@opencode/cli@2.7.0",
             ["--standalone", "debug", "config"],
         ),
         (
-            "@opencode/cli@2.7.0 (opencode.v2.json)",
-            "opencode.v2.json",
+            "@opencode/cli@2.7.0 (v2/opencode.json)",
+            opencode_dir / "v2" / "opencode.json",
             "@opencode/cli@2.7.0",
             ["--standalone", "debug", "config"],
         ),
-    ):
+    )
+    for label, src, npx_pkg, extra_args in scenarios:
         tmp = Path(tempfile.mkdtemp(prefix="x402-opencode-"))
         home = Path(tempfile.mkdtemp(prefix="x402-opencode-home-"))
         try:
-            src = opencode_dir / cfg_name
             if not src.is_file():
+                failures.append(f"{label}: missing config {src}")
                 continue
             shutil.copy2(src, tmp / "opencode.json")
             if (opencode_dir / ".opencode").is_dir():
@@ -361,18 +407,18 @@ def verify_opencode_client_config(opencode_dir: Path) -> None:
             if extra_args == ["mcp", "list"]:
                 for name in ("vouch", "pathmint", "edge-signals"):
                     check(name in out, f"{label}: mcp list missing {name}")
-                print(f"  {label}: mcp list shows remote servers")
+                check("connected" in out.lower(), f"{label}: mcp list should show connected servers")
+                print(f"  {label}: mcp list OK")
                 continue
-            docs = json.loads(proc.stdout)
-            merged: dict = {}
-            for doc in docs:
-                if doc.get("type") != "document":
-                    continue
-                servers = opencode_mcp_servers((doc.get("info") or {}).get("mcp") or {})
-                merged.update(servers)
+            infos = parse_opencode_debug_documents(proc.stdout)
+            check(bool(infos), f"{label}: debug config produced no documents")
+            merged_servers: dict = {}
+            for info in infos:
+                merged_servers.update(opencode_mcp_servers(info.get("mcp") or {}))
+                assert_opencode_agents_commands(label, info)
             for name in ("vouch", "pathmint", "edge-signals"):
-                check(name in merged, f"{label}: merged config missing {name}")
-            print(f"  {label}: debug config merged {len(merged)} MCP server(s)")
+                check(name in merged_servers, f"{label}: merged config missing MCP {name}")
+            print(f"  {label}: debug config OK ({len(merged_servers)} MCP servers)")
         except Exception as exc:  # noqa: BLE001
             failures.append(f"{label}: {exc}")
         finally:

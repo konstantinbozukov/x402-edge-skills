@@ -73,10 +73,31 @@ cp -r integrations/opencode/.opencode "$OC_TMP/"
   npx -y opencode-ai@1.19.6 mcp list
 )
 
-echo "=== @opencode/cli@2.7.0 (opencode.v2.json) ==="
+echo "=== opencode-ai@1.19.6 debug config (agents/commands) ==="
+OC_DBG_TMP=$(mktemp -d)
+OC_DBG_HOME=$(mktemp -d)
+cp integrations/opencode/opencode.json "$OC_DBG_TMP/opencode.json"
+cp -r integrations/opencode/.opencode "$OC_DBG_TMP/"
+(
+  export HOME="$OC_DBG_HOME"
+  cd "$OC_DBG_TMP"
+  npx -y opencode-ai@1.19.6 debug config | python3 -c "
+import json, sys
+d = json.load(sys.stdin)
+agents = set((d.get('agent') or d.get('agents') or {}).keys())
+cmds = set((d.get('command') or d.get('commands') or {}).keys())
+for a in ('vouch-screener', 'x402-vetter'):
+    assert a in agents, a
+for c in ('vouch-package', 'vet-x402'):
+    assert c in cmds, c
+print('OK agents', sorted(agents), 'commands', sorted(cmds))
+"
+)
+
+echo "=== @opencode/cli@2.7.0 (v2/opencode.json) ==="
 OC2_TMP=$(mktemp -d)
 OC2_HOME=$(mktemp -d)
-cp integrations/opencode/opencode.v2.json "$OC2_TMP/opencode.json"
+cp integrations/opencode/v2/opencode.json "$OC2_TMP/opencode.json"
 cp -r integrations/opencode/.opencode "$OC2_TMP/"
 (
   export HOME="$OC2_HOME"
