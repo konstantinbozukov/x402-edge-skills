@@ -118,14 +118,16 @@ Details: [integrations/gemini/README.md](integrations/gemini/README.md).
 
 ```bash
 goose recipe validate integrations/goose/vouch-dependency-check.yaml
-goose run --recipe integrations/goose/vet-x402-payment.yaml --params seller_url=https://signals.edge.report/v1/gas?ref=goose,amount_usd=0.01,max_spend_usdc=0.15
+goose run --recipe integrations/goose/vet-x402-payment.yaml \
+  --params 'seller_url=https://signals.edge.report/v1/gas?ref=goose' \
+  --params amount_usd=0.01 --params max_spend_usdc=0.15
 ```
 
-Details: [integrations/goose/README.md](integrations/goose/README.md).
+Examples use **repeated `--params`** (goose 1.64.0). Details: [integrations/goose/README.md](integrations/goose/README.md).
 
 ## OpenCode
 
-Merge [integrations/opencode/opencode.json](integrations/opencode/opencode.json) and `.opencode/` into your project; commands `/vouch-package` and `/vet-x402`. Details: [integrations/opencode/README.md](integrations/opencode/README.md).
+Copy [integrations/opencode/](integrations/opencode/) into a **project directory** that will contain `opencode.json`; run `opencode mcp list` from that directory (not from this repo root unless you copy the config there). Default `opencode.json` targets **opencode-ai@1.19.6**; see **opencode.v2.json** for `@opencode/cli@2.7.0`. Details: [integrations/opencode/README.md](integrations/opencode/README.md).
 
 ## Contact
 

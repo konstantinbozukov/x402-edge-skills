@@ -18,5 +18,7 @@ jobs:
         run: python3 scripts/validate.py
       - name: Integration validation
         run: python3 scripts/validate-integrations.py
+      - name: Integration doc commands (goose + OpenCode)
+        run: bash scripts/test-integration-docs.sh
       - name: Remote MCP smoke test
         run: bash scripts/test-remote-mcp.sh

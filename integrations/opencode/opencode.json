@@ -1,33 +1,31 @@
 {
   "$schema": "https://opencode.ai/config.json",
   "mcp": {
-    "servers": {
-      "vouch": {
-        "type": "remote",
-        "url": "https://vouch.edge.report/mcp?ref=opencode",
-        "oauth": false,
-        "timeout": 120000
-      },
-      "pathmint": {
-        "type": "remote",
-        "url": "https://pathmint.edge.report/mcp?ref=opencode",
-        "oauth": false,
-        "timeout": 120000
-      },
-      "edge-signals": {
-        "type": "remote",
-        "url": "https://signals.edge.report/mcp?ref=opencode",
-        "oauth": false,
-        "timeout": 120000
-      },
-      "check-before-pay": {
-        "type": "local",
-        "command": ["npx", "-y", "@konstantinbozukov/check-before-pay@0.1.0", "check-before-pay-mcp"],
-        "disabled": true,
-        "timeout": 120000,
-        "environment": {
-          "CHECK_BEFORE_PAY_MAX_SPEND_USDC": "{env:CHECK_BEFORE_PAY_MAX_SPEND_USDC}"
-        }
+    "vouch": {
+      "type": "remote",
+      "url": "https://vouch.edge.report/mcp?ref=opencode",
+      "oauth": false,
+      "timeout": 120000
+    },
+    "pathmint": {
+      "type": "remote",
+      "url": "https://pathmint.edge.report/mcp?ref=opencode",
+      "oauth": false,
+      "timeout": 120000
+    },
+    "edge-signals": {
+      "type": "remote",
+      "url": "https://signals.edge.report/mcp?ref=opencode",
+      "oauth": false,
+      "timeout": 120000
+    },
+    "check-before-pay": {
+      "type": "local",
+      "command": ["npx", "-y", "@konstantinbozukov/check-before-pay@0.1.0", "check-before-pay-mcp"],
+      "enabled": false,
+      "timeout": 120000,
+      "environment": {
+        "CHECK_BEFORE_PAY_MAX_SPEND_USDC": "{env:CHECK_BEFORE_PAY_MAX_SPEND_USDC}"
       }
     }
   },

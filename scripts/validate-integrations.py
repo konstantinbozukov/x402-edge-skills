@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import json
+import os
 import re
 import shutil
 import subprocess
@@ -138,23 +139,107 @@ def validate_goose(root: Path) -> list[str]:
                     f"{recipe_path}: check-before-pay must declare env_keys (optional payer)",
                 )
     check((goose_dir / "README.md").is_file(), "integrations/goose/README.md missing")
+    validate_goose_doc_commands(root)
     return urls
 
 
-def validate_opencode(root: Path) -> list[str]:
-    cfg_path = root / "integrations" / "opencode" / "opencode.json"
-    if not cfg_path.is_file():
-        return []
-    urls: list[str] = []
-    data = load_json(cfg_path)
-    if data is None:
-        return urls
-    check(data.get("$schema") == "https://opencode.ai/config.json", "opencode.json: $schema")
-    servers = (data.get("mcp") or {}).get("servers") or {}
-    check(len(servers) >= 3, "opencode.json: expected at least 3 MCP servers")
-    for name, srv in servers.items():
-        if not isinstance(srv, dict):
+BAD_GOOSE_PARAMS_RE = re.compile(r"--params(?:=\S+)?[^\\]*,\S*=", re.MULTILINE)
+
+
+def extract_bash_goose_commands(*paths: Path) -> list[str]:
+    lines_out: list[str] = []
+    for path in paths:
+        if not path.is_file():
             continue
+        in_bash = False
+        pending = ""
+        for raw in path.read_text().splitlines():
+            line = raw.strip()
+            if line.startswith("```bash"):
+                in_bash = True
+                pending = ""
+                continue
+            if in_bash and line.startswith("```"):
+                in_bash = False
+                pending = ""
+                continue
+            if not in_bash:
+                continue
+            if line.endswith("\\"):
+                pending += line[:-1].rstrip() + " "
+                continue
+            if pending:
+                line = (pending + line).strip()
+                pending = ""
+            if line.startswith("goose "):
+                lines_out.append(line)
+        if pending.strip().startswith("goose "):
+            lines_out.append(pending.strip())
+    return lines_out
+
+
+def validate_goose_doc_commands(root: Path) -> None:
+    """Parse-check goose examples: repeated --params only (goose 1.64.0)."""
+    paths = [root / "integrations" / "goose" / "README.md", root / "README.md"]
+    commands = extract_bash_goose_commands(*paths)
+    check(len(commands) >= 4, "goose README: expected at least 4 documented goose commands")
+    for cmd in commands:
+        check(
+            not BAD_GOOSE_PARAMS_RE.search(cmd),
+            f"goose doc command must use repeated --params, not comma-joined: {cmd[:120]}",
+        )
+        if "seller_url=" in cmd and "?" in cmd:
+            check(
+                "'seller_url=" in cmd or '"seller_url=' in cmd,
+                f"goose doc: quote seller_url values containing ?: {cmd[:120]}",
+            )
+    goose_bin = shutil.which("goose")
+    if goose_bin is None:
+        candidate = Path("/tmp/goose-1.64.0/goose")
+        if candidate.is_file():
+            goose_bin = str(candidate)
+    if not goose_bin:
+        print("  goose doc commands: parse-check only (goose binary not installed)")
+        return
+    for cmd in commands:
+        proc = subprocess.run(
+            cmd,
+            shell=True,
+            cwd=root,
+            capture_output=True,
+            text=True,
+            timeout=120,
+            check=False,
+        )
+        combined = (proc.stdout + proc.stderr).lower()
+        if "provide values for the following required parameters" in combined:
+            failures.append(f"goose doc command rejected params: {cmd}")
+            continue
+        if proc.returncode != 0 and "goose run" in cmd:
+            check(
+                "no provider configured" in combined,
+                f"goose run failed unexpectedly: {cmd} -> {(proc.stderr or proc.stdout)[:200]}",
+            )
+        elif proc.returncode != 0:
+            failures.append(f"goose doc command failed: {cmd} -> {(proc.stderr or proc.stdout)[:200]}")
+    print(f"  goose doc commands: executed {len(commands)} with {goose_bin}")
+
+
+def opencode_mcp_servers(mcp: dict) -> dict[str, dict]:
+    if not isinstance(mcp, dict):
+        return {}
+    if isinstance(mcp.get("servers"), dict):
+        return {k: v for k, v in mcp["servers"].items() if isinstance(v, dict)}
+    return {
+        k: v
+        for k, v in mcp.items()
+        if k != "servers" and isinstance(v, dict) and v.get("type") in ("remote", "local")
+    }
+
+
+def collect_opencode_urls(servers: dict[str, dict]) -> list[str]:
+    urls: list[str] = []
+    for name, srv in servers.items():
         if srv.get("type") == "remote":
             url = srv.get("url", "")
             check(
@@ -163,8 +248,50 @@ def validate_opencode(root: Path) -> list[str]:
             )
             if isinstance(url, str) and url.startswith("https://"):
                 urls.append(url)
-        if "check-before-pay" in name and srv.get("type") == "local":
-            check(srv.get("disabled") is True, "opencode check-before-pay should be disabled by default")
+    return urls
+
+
+def validate_opencode_file(path: Path, *, expect_flat: bool) -> list[str]:
+    urls: list[str] = []
+    data = load_json(path)
+    if data is None:
+        return urls
+    check(data.get("$schema") == "https://opencode.ai/config.json", f"{path.name}: $schema")
+    mcp = data.get("mcp") or {}
+    if expect_flat:
+        check(
+            "servers" not in mcp or not mcp.get("servers"),
+            f"{path.name}: default config must use flat mcp (opencode-ai@1.19.6), not mcp.servers only",
+        )
+        for name in ("vouch", "pathmint", "edge-signals"):
+            check(name in mcp, f"{path.name}: flat mcp.{name} required")
+        cbp = mcp.get("check-before-pay") or {}
+        if cbp.get("type") == "local":
+            check(cbp.get("enabled") is False, f"{path.name}: check-before-pay should have enabled:false")
+    else:
+        servers_block = mcp.get("servers")
+        check(isinstance(servers_block, dict), f"{path.name}: mcp.servers object required")
+        for name in ("vouch", "pathmint", "edge-signals"):
+            check(name in servers_block, f"{path.name}: mcp.servers.{name} required")
+        cbp = (servers_block or {}).get("check-before-pay") or {}
+        if cbp.get("type") == "local":
+            check(cbp.get("disabled") is True, f"{path.name}: check-before-pay should have disabled:true")
+    servers = opencode_mcp_servers(mcp)
+    check(len(servers) >= 3, f"{path.name}: expected at least 3 MCP servers")
+    urls.extend(collect_opencode_urls(servers))
+    return urls
+
+
+def validate_opencode(root: Path) -> list[str]:
+    cfg_path = root / "integrations" / "opencode" / "opencode.json"
+    if not cfg_path.is_file():
+        return []
+    urls: list[str] = []
+    urls.extend(validate_opencode_file(cfg_path, expect_flat=True))
+    v2_path = root / "integrations" / "opencode" / "opencode.v2.json"
+    check(v2_path.is_file(), "integrations/opencode/opencode.v2.json missing (for @opencode/cli@2.7.0)")
+    if v2_path.is_file():
+        urls.extend(validate_opencode_file(v2_path, expect_flat=False))
     base = root / "integrations" / "opencode"
     commands_dir = base / ".opencode" / "commands"
     agents_dir = base / ".opencode" / "agents"
@@ -174,45 +301,83 @@ def validate_opencode(root: Path) -> list[str]:
         check(len(list(commands_dir.glob("*.md"))) >= 2, "opencode: expected at least 2 commands")
     if agents_dir.is_dir():
         check(len(list(agents_dir.glob("*.md"))) >= 2, "opencode: expected at least 2 agents")
-    check((base / "README.md").is_file(), "integrations/opencode/README.md missing")
+    readme = base / "README.md"
+    check(readme.is_file(), "integrations/opencode/README.md missing")
+    if readme.is_file():
+        body = readme.read_text()
+        check("opencode-ai@1.19.6" in body, "opencode README must pin opencode-ai@1.19.6")
+        check("@opencode/cli@2.7.0" in body, "opencode README must pin @opencode/cli@2.7.0")
+        check("project directory" in body.lower(), "opencode README must say to run from project directory")
+        check("few seconds" in body.lower(), "opencode README must note mcp list warmup delay")
     verify_opencode_client_config(base)
     return urls
 
 
 def verify_opencode_client_config(opencode_dir: Path) -> None:
-    """Confirm OpenCode CLI merges mcp.servers from opencode.json (v2 layout)."""
-    tmp = Path(tempfile.mkdtemp(prefix="x402-opencode-"))
-    try:
-        shutil.copy2(opencode_dir / "opencode.json", tmp / "opencode.json")
-        shutil.copytree(opencode_dir / ".opencode", tmp / ".opencode")
-        proc = subprocess.run(
-            ["npx", "-y", "@opencode/cli@2.7.0", "debug", "config"],
-            cwd=tmp,
-            capture_output=True,
-            text=True,
-            timeout=180,
-            check=False,
-        )
-        if proc.returncode != 0:
-            failures.append(
-                f"opencode debug config failed: {proc.stderr.strip() or proc.stdout.strip()}"
-            )
-            return
-        docs = json.loads(proc.stdout)
-        merged: dict = {}
-        for doc in docs:
-            if doc.get("type") != "document":
+    """Load shipped configs with opencode-ai@1.19.6 and @opencode/cli@2.7.0."""
+    for label, cfg_name, npx_pkg, extra_args in (
+        (
+            "opencode-ai@1.19.6",
+            "opencode.json",
+            "opencode-ai@1.19.6",
+            ["mcp", "list"],
+        ),
+        (
+            "@opencode/cli@2.7.0 (flat opencode.json)",
+            "opencode.json",
+            "@opencode/cli@2.7.0",
+            ["--standalone", "debug", "config"],
+        ),
+        (
+            "@opencode/cli@2.7.0 (opencode.v2.json)",
+            "opencode.v2.json",
+            "@opencode/cli@2.7.0",
+            ["--standalone", "debug", "config"],
+        ),
+    ):
+        tmp = Path(tempfile.mkdtemp(prefix="x402-opencode-"))
+        home = Path(tempfile.mkdtemp(prefix="x402-opencode-home-"))
+        try:
+            src = opencode_dir / cfg_name
+            if not src.is_file():
                 continue
-            info = doc.get("info") or {}
-            servers = (info.get("mcp") or {}).get("servers") or {}
-            merged.update(servers)
-        for name in ("vouch", "pathmint", "edge-signals"):
-            check(name in merged, f"opencode client config missing mcp.servers.{name}")
-        print(f"  OpenCode debug config: {len(merged)} MCP server(s) merged")
-    except Exception as exc:  # noqa: BLE001
-        failures.append(f"opencode debug config: {exc}")
-    finally:
-        shutil.rmtree(tmp, ignore_errors=True)
+            shutil.copy2(src, tmp / "opencode.json")
+            if (opencode_dir / ".opencode").is_dir():
+                shutil.copytree(opencode_dir / ".opencode", tmp / ".opencode")
+            env = {**os.environ, "HOME": str(home)}
+            proc = subprocess.run(
+                ["npx", "-y", npx_pkg, *extra_args],
+                cwd=tmp,
+                capture_output=True,
+                text=True,
+                timeout=180,
+                check=False,
+                env=env,
+            )
+            out = proc.stdout + proc.stderr
+            if proc.returncode != 0:
+                failures.append(f"{label}: CLI failed: {out.strip()[:300]}")
+                continue
+            if extra_args == ["mcp", "list"]:
+                for name in ("vouch", "pathmint", "edge-signals"):
+                    check(name in out, f"{label}: mcp list missing {name}")
+                print(f"  {label}: mcp list shows remote servers")
+                continue
+            docs = json.loads(proc.stdout)
+            merged: dict = {}
+            for doc in docs:
+                if doc.get("type") != "document":
+                    continue
+                servers = opencode_mcp_servers((doc.get("info") or {}).get("mcp") or {})
+                merged.update(servers)
+            for name in ("vouch", "pathmint", "edge-signals"):
+                check(name in merged, f"{label}: merged config missing {name}")
+            print(f"  {label}: debug config merged {len(merged)} MCP server(s)")
+        except Exception as exc:  # noqa: BLE001
+            failures.append(f"{label}: {exc}")
+        finally:
+            shutil.rmtree(tmp, ignore_errors=True)
+            shutil.rmtree(home, ignore_errors=True)
 
 
 def mcp_tools_list(url: str) -> list[str]:
