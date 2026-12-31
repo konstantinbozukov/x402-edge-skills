@@ -84,8 +84,13 @@ skills/
   pathmint/SKILL.md
   vouch/SKILL.md
   check-before-pay/SKILL.md
+gemini-extension.json
+GEMINI.md
+commands/edge/
+integrations/
 scripts/
   validate.py
+  validate-integrations.py
 ```
 
 ## Discovery documents
@@ -95,6 +100,29 @@ scripts/
 - Vouch: [llms.txt](https://vouch.edge.report/llms.txt), [catalog](https://vouch.edge.report/v1/catalog), [x402 manifest](https://vouch.edge.report/.well-known/x402)
 
 Other drop-in integrations (MCP config, LangChain, CrewAI, OpenAI Agents SDK, ElizaOS): [edge-signals-kits](https://github.com/konstantinbozukov/edge-signals-kits).
+
+## Gemini CLI extension
+
+Install from the repository root (`gemini-extension.json`, context, slash commands, remote MCP with `?ref=gemini-cli`):
+
+```bash
+gemini extensions install https://github.com/konstantinbozukov/x402-edge-skills
+```
+
+Details: [integrations/gemini/README.md](integrations/gemini/README.md).
+
+## goose recipes
+
+```bash
+goose recipe validate integrations/goose/vouch-dependency-check.yaml
+goose run --recipe integrations/goose/vet-x402-payment.yaml --params seller_url=https://signals.edge.report/v1/gas,amount_usd=0.01,max_spend_usdc=0.15
+```
+
+Details: [integrations/goose/README.md](integrations/goose/README.md).
+
+## OpenCode
+
+Merge [integrations/opencode/opencode.json](integrations/opencode/opencode.json) and `.opencode/` into your project; commands `/vouch-package` and `/vet-x402`. Details: [integrations/opencode/README.md](integrations/opencode/README.md).
 
 ## Contact
 

@@ -1,0 +1,20 @@
+name: ci
+on:
+  push:
+    branches: [main, "cursor/**"]
+  pull_request:
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Marketplace validation
+        run: python3 scripts/validate.py
+      - name: Integration validation
+        run: python3 scripts/validate-integrations.py
+      - name: Remote MCP smoke test
+        run: bash scripts/test-remote-mcp.sh

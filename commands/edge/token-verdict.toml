@@ -1,0 +1,11 @@
+description = "Graded Edge Signals token verdict before buy/swap ($0.01)."
+prompt = """The user wants token due-diligence before buying or swapping an ERC-20.
+
+Token / chain details: {{args}}
+
+Rules:
+- Ask for explicit approval and a USDC spending cap before paying.
+- Use edge-signals MCP `token_verdict_before_buy` (or `token_risk_before_buy` at $0.001 if user wants a lighter scan).
+- MCP call is free; payment happens only on the returned pay_url via x402.
+- Summarize SAFE | CAUTION | AVOID (or avoid|caution|ok for token-risk) without financial advice.
+"""
