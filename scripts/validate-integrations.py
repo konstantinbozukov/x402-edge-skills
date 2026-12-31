@@ -5,21 +5,20 @@ from __future__ import annotations
 
 import json
 import re
+import shutil
 import subprocess
 import sys
+import tempfile
 import urllib.request
 from pathlib import Path
 
 try:
     import yaml
-except ImportError:
-    import subprocess as sp
-
-    sp.check_call(
-        [sys.executable, "-m", "pip", "install", "-q", "--user", "pyyaml"],
-        env={**dict(__import__("os").environ), "PIP_BREAK_SYSTEM_PACKAGES": "1"},
+except ImportError as exc:
+    sys.exit(
+        "validate-integrations.py requires PyYAML (pip install pyyaml or requirements-dev.txt)\n"
+        f"Original error: {exc}"
     )
-    import yaml
 
 failures: list[str] = []
 checks = 0
@@ -90,6 +89,13 @@ def validate_gemini(root: Path) -> list[str]:
             "gemini extensions install https://github.com/konstantinbozukov/x402-edge-skills" in body,
             "integrations/gemini/README.md: install command must match official example",
         )
+    if ctx.is_file():
+        for line in ctx.read_text().splitlines():
+            if "edge.report" in line and "hello@edge.report" not in line:
+                check(
+                    "ref=gemini-cli" in line,
+                    f"GEMINI.md: edge.report link missing ?ref=gemini-cli: {line.strip()[:80]}",
+                )
     return urls
 
 
@@ -169,7 +175,44 @@ def validate_opencode(root: Path) -> list[str]:
     if agents_dir.is_dir():
         check(len(list(agents_dir.glob("*.md"))) >= 2, "opencode: expected at least 2 agents")
     check((base / "README.md").is_file(), "integrations/opencode/README.md missing")
+    verify_opencode_client_config(base)
     return urls
+
+
+def verify_opencode_client_config(opencode_dir: Path) -> None:
+    """Confirm OpenCode CLI merges mcp.servers from opencode.json (v2 layout)."""
+    tmp = Path(tempfile.mkdtemp(prefix="x402-opencode-"))
+    try:
+        shutil.copy2(opencode_dir / "opencode.json", tmp / "opencode.json")
+        shutil.copytree(opencode_dir / ".opencode", tmp / ".opencode")
+        proc = subprocess.run(
+            ["npx", "-y", "@opencode/cli@2.7.0", "debug", "config"],
+            cwd=tmp,
+            capture_output=True,
+            text=True,
+            timeout=180,
+            check=False,
+        )
+        if proc.returncode != 0:
+            failures.append(
+                f"opencode debug config failed: {proc.stderr.strip() or proc.stdout.strip()}"
+            )
+            return
+        docs = json.loads(proc.stdout)
+        merged: dict = {}
+        for doc in docs:
+            if doc.get("type") != "document":
+                continue
+            info = doc.get("info") or {}
+            servers = (info.get("mcp") or {}).get("servers") or {}
+            merged.update(servers)
+        for name in ("vouch", "pathmint", "edge-signals"):
+            check(name in merged, f"opencode client config missing mcp.servers.{name}")
+        print(f"  OpenCode debug config: {len(merged)} MCP server(s) merged")
+    except Exception as exc:  # noqa: BLE001
+        failures.append(f"opencode debug config: {exc}")
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
 
 
 def mcp_tools_list(url: str) -> list[str]:

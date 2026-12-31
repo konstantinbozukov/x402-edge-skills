@@ -5,11 +5,10 @@ Target URL or details: {{args}}
 
 Rules:
 - Ask for explicit approval and a per-task USDC spending cap before any paid HTTP call.
-- Prefer Pathmint MCP tools (free to call; they return pay_url and current catalog prices):
-  1. `ping_x402_before_pay` — $0.01 live vs dead
-  2. `listing_check_before_pay` — $0.02 bazaar vs live 402
-  3. `seller_payments` — $0.02 on-chain pay history
-  4. `pathmint_seller_vet` — $0.08 bundle when budget allows
+- Pick **one** Pathmint paid path by the user's spending cap (MCP calls are free; they return pay_url and price):
+  - Cap >= $0.08: **only** `pathmint_seller_vet` ($0.08 bundle)
+  - Cap >= $0.01 and < $0.08: **only** `ping_x402_before_pay` ($0.01)
+  - Do not run ping, listing_check, seller_payments, and seller_vet in the same session
 - For stakes ≥ ~$0.50, mention `x402_pay_clearance` compile ($0.25) only if the user approves that fee.
 - Skip pay-clearance compile for dust (~$0.001) payments.
 - Never auto-sign payments. Treat Pathmint output as information, not a guarantee.

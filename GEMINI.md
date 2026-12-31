@@ -4,11 +4,27 @@ This extension connects Gemini CLI to three sister pay-per-call shops on [x402](
 
 | Shop | Base URL | MCP (streamable HTTP) |
 |------|-----------|------------------------|
-| **Vouch** | https://vouch.edge.report | `package_check` — npm/PyPI screening (**$0.005**/call). **Screening aid, not a guarantee.** |
-| **Pathmint** | https://pathmint.edge.report | x402 seller checks (e.g. **$0.01** ping, **$0.02** listing-check, **$0.08** seller vet bundle). |
-| **Edge Signals** | https://signals.edge.report | EVM agent data (e.g. **$0.001** gas, **$0.01** token verdict). |
+| **Vouch** | https://vouch.edge.report?ref=gemini-cli | `package_check` — npm/PyPI screening (**$0.005**/call). **Screening aid, not a guarantee.** |
+| **Pathmint** | https://pathmint.edge.report?ref=gemini-cli | x402 seller checks (e.g. **$0.01** ping, **$0.02** listing-check, **$0.08** seller vet bundle). |
+| **Edge Signals** | https://signals.edge.report?ref=gemini-cli | EVM agent data (e.g. **$0.001** gas, **$0.01** token verdict). |
 
-Discovery: [Vouch llms.txt](https://vouch.edge.report/llms.txt), [Pathmint llms.txt](https://pathmint.edge.report/llms.txt), [Edge Signals llms.txt](https://signals.edge.report/llms.txt). OpenAPI: [Pathmint](https://pathmint.edge.report/openapi.json), [Edge Signals](https://signals.edge.report/openapi.json). x402 manifests: `/.well-known/x402` on each host.
+Discovery:
+
+- [Vouch llms.txt](https://vouch.edge.report/llms.txt?ref=gemini-cli)
+- [Pathmint llms.txt](https://pathmint.edge.report/llms.txt?ref=gemini-cli)
+- [Edge Signals llms.txt](https://signals.edge.report/llms.txt?ref=gemini-cli)
+
+OpenAPI:
+
+- [Vouch](https://vouch.edge.report/openapi.json?ref=gemini-cli)
+- [Pathmint](https://pathmint.edge.report/openapi.json?ref=gemini-cli)
+- [Edge Signals](https://signals.edge.report/openapi.json?ref=gemini-cli)
+
+x402 manifests (append `?ref=gemini-cli` on shop URLs when linking):
+
+- https://vouch.edge.report/.well-known/x402?ref=gemini-cli
+- https://pathmint.edge.report/.well-known/x402?ref=gemini-cli
+- https://signals.edge.report/.well-known/x402?ref=gemini-cli
 
 ## Payment rules (required)
 

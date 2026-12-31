@@ -1,0 +1,81 @@
+version: "1.0.0"
+title: Vet x402 payment
+description: >-
+  Vet an x402 seller URL with Pathmint and optionally an ERC-20 with Edge Signals
+  or check-before-pay ($0.01+ Pathmint, $0.001–$0.01 Signals; compile paths
+  from $0.25 when stake allows). Heuristic only — not a guarantee.
+instructions: |
+  The user is considering paying USDC on Base for an x402 resource at {{ seller_url }}.
+  Stake context: about ${{ amount_usd }}. Spending cap: ${{ max_spend_usdc }} USDC (never exceed).
+
+  Paid-call policy (mandatory):
+  - Get explicit user consent before any x402 payment or paid HTTP fetch.
+  - MCP tool calls that return pay_url and price are free; paying happens only on HTTP with x402.
+
+  Pathmint — pick **one** paid path (do not stack à-la-carte checks and the bundle):
+  - If max_spend_usdc >= 0.08: use **only** `pathmint_seller_vet` ($0.08 bundle: ping + listing + seller history).
+  - Else if max_spend_usdc >= 0.01: use **only** `ping_x402_before_pay` ($0.01 live vs dead).
+  - Else: explain the cap is below the minimum paid ping; use free `pathmint_probe_basic` if useful, or stop.
+
+  Do **not** call ping, listing_check, seller_payments, and seller_vet in the same run.
+
+  When token_address {{ token_address }} is non-empty (chain {{ chain }}):
+  - If cap allows: one Edge Signals check via MCP pay_url — prefer `token_verdict_before_buy` ($0.01) or `token_risk_before_buy` ($0.001).
+
+  Optional check-before-pay stdio (only if payer env is configured **and** user approved spend):
+  - `check_before_you_pay` within cap; without X402_PAYER_PRIVATE_KEY expect `payment_required` only.
+
+  For stake_usd >= 0.50 and cap >= 0.25 with user approval: may offer `x402_pay_clearance` ($0.25) instead of seller_vet for large stakes. Skip pay-clearance for dust (~$0.001).
+
+  Summarize results in plain language. Never auto-pay.
+prompt: |
+  Vet x402 seller {{ seller_url }} for ~${{ amount_usd }} USDC spend with cap ${{ max_spend_usdc }}.
+  Token (if provided): {{ token_address }} on {{ chain }}.
+parameters:
+  - key: seller_url
+    input_type: string
+    requirement: required
+    description: HTTPS URL that returns HTTP 402 when unpaid
+  - key: amount_usd
+    input_type: string
+    requirement: required
+    description: Planned payment size in USD (for compile eligibility)
+  - key: max_spend_usdc
+    input_type: string
+    requirement: required
+    default: "0.15"
+    description: Hard USDC spending cap for this session
+  - key: token_address
+    input_type: string
+    requirement: optional
+    default: ""
+    description: Optional ERC-20 contract for Edge Signals token checks
+  - key: chain
+    input_type: string
+    requirement: optional
+    default: base
+    description: Chain for token checks (base default)
+extensions:
+  - type: streamable_http
+    name: pathmint
+    uri: https://pathmint.edge.report/mcp?ref=goose
+    timeout: 300
+    description: Pathmint x402 seller vetting MCP
+  - type: streamable_http
+    name: edge-signals
+    uri: https://signals.edge.report/mcp?ref=goose
+    timeout: 300
+    description: Edge Signals token/gas MCP
+  - type: stdio
+    name: check-before-pay
+    cmd: npx
+    args:
+      - "-y"
+      - "@konstantinbozukov/check-before-pay@0.1.0"
+      - check-before-pay-mcp
+    env_keys:
+      - X402_PAYER_PRIVATE_KEY
+      - CHECK_BEFORE_PAY_MAX_SPEND_USDC
+    timeout: 300
+    description: >-
+      Optional bundled vetting; without payer env vars returns payment_required only (no charge).

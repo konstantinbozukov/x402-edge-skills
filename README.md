@@ -88,6 +88,9 @@ gemini-extension.json
 GEMINI.md
 commands/edge/
 integrations/
+  gemini/
+  goose/
+  opencode/
 scripts/
   validate.py
   validate-integrations.py
@@ -97,7 +100,7 @@ scripts/
 
 - Edge Signals: [llms.txt](https://signals.edge.report/llms.txt), [catalog](https://signals.edge.report/v1/catalog), [OpenAPI](https://signals.edge.report/openapi.json), [x402 manifest](https://signals.edge.report/.well-known/x402)
 - Pathmint: [llms.txt](https://pathmint.edge.report/llms.txt), [catalog](https://pathmint.edge.report/v1/catalog), [OpenAPI](https://pathmint.edge.report/openapi.json), [x402 manifest](https://pathmint.edge.report/.well-known/x402)
-- Vouch: [llms.txt](https://vouch.edge.report/llms.txt), [catalog](https://vouch.edge.report/v1/catalog), [x402 manifest](https://vouch.edge.report/.well-known/x402)
+- Vouch: [llms.txt](https://vouch.edge.report/llms.txt), [catalog](https://vouch.edge.report/v1/catalog), [OpenAPI](https://vouch.edge.report/openapi.json), [x402 manifest](https://vouch.edge.report/.well-known/x402)
 
 Other drop-in integrations (MCP config, LangChain, CrewAI, OpenAI Agents SDK, ElizaOS): [edge-signals-kits](https://github.com/konstantinbozukov/edge-signals-kits).
 
@@ -115,7 +118,7 @@ Details: [integrations/gemini/README.md](integrations/gemini/README.md).
 
 ```bash
 goose recipe validate integrations/goose/vouch-dependency-check.yaml
-goose run --recipe integrations/goose/vet-x402-payment.yaml --params seller_url=https://signals.edge.report/v1/gas,amount_usd=0.01,max_spend_usdc=0.15
+goose run --recipe integrations/goose/vet-x402-payment.yaml --params seller_url=https://signals.edge.report/v1/gas?ref=goose,amount_usd=0.01,max_spend_usdc=0.15
 ```
 
 Details: [integrations/goose/README.md](integrations/goose/README.md).
