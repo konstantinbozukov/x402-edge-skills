@@ -22,6 +22,81 @@ if [[ -z "$GOOSE" || ! -x "$GOOSE" ]]; then
 fi
 export GOOSE
 
+MOCK_OPENAI_PORT="${GOOSE_MOCK_OPENAI_PORT:-18081}"
+MOCK_OPENAI_PID=""
+GOOSE_MOCK_HOME=""
+SAVED_HOME=""
+
+cleanup_mock() {
+  if [[ -n "$MOCK_OPENAI_PID" ]]; then
+    kill "$MOCK_OPENAI_PID" 2>/dev/null || true
+    wait "$MOCK_OPENAI_PID" 2>/dev/null || true
+    MOCK_OPENAI_PID=""
+  fi
+  if [[ -n "$GOOSE_MOCK_HOME" && -d "$GOOSE_MOCK_HOME" ]]; then
+    rm -rf "$GOOSE_MOCK_HOME"
+    GOOSE_MOCK_HOME=""
+  fi
+}
+trap cleanup_mock EXIT
+
+start_mock_openai() {
+  if curl -fsS -o /dev/null -m 1 "http://127.0.0.1:${MOCK_OPENAI_PORT}/" 2>/dev/null; then
+    return 0
+  fi
+  python3 "$ROOT/scripts/mock-openai-for-goose.py" "$MOCK_OPENAI_PORT" &
+  MOCK_OPENAI_PID=$!
+  for _ in $(seq 1 50); do
+    if curl -fsS -o /dev/null -m 1 "http://127.0.0.1:${MOCK_OPENAI_PORT}/" 2>/dev/null; then
+      return 0
+    fi
+    sleep 0.1
+  done
+  echo "mock OpenAI server failed to start on port ${MOCK_OPENAI_PORT}" >&2
+  exit 1
+}
+
+ensure_goose_mock_provider() {
+  if [[ -n "$GOOSE_MOCK_HOME" ]]; then
+    return 0
+  fi
+  start_mock_openai
+  GOOSE_MOCK_HOME=$(mktemp -d)
+  mkdir -p "$GOOSE_MOCK_HOME/.config/goose"
+  cat >"$GOOSE_MOCK_HOME/.config/goose/config.yaml" <<EOF
+GOOSE_PROVIDER: openai
+GOOSE_MODEL: gpt-4o-mini
+extensions:
+  developer:
+    enabled: false
+EOF
+  export OPENAI_API_KEY=goose-integration-mock-key
+  export OPENAI_HOST="http://127.0.0.1:${MOCK_OPENAI_PORT}"
+  export OPENAI_BASE_PATH=v1/chat/completions
+}
+
+assert_goose_run_past_prompt() {
+  local out="$1"
+  if echo "$out" | grep -qi "provide values for the following required parameters"; then
+    echo "$out"
+    exit 1
+  fi
+  if echo "$out" | grep -qi "no text provided for prompt in headless mode"; then
+    echo "$out"
+    exit 1
+  fi
+  if ! echo "$out" | grep -qi "Parameters used to load this recipe"; then
+    echo "goose run did not apply --params:" >&2
+    echo "$out"
+    exit 1
+  fi
+  if ! echo "$out" | grep -qi "goose is ready"; then
+    echo "goose run did not reach headless session (prompt handling):" >&2
+    echo "$out"
+    exit 1
+  fi
+}
+
 run_goose_from_readme() {
   local file="$1"
   local pending=""
@@ -38,22 +113,35 @@ run_goose_from_readme() {
     fi
     [[ "$line" =~ ^goose ]] || continue
     echo ">>> $line"
+  if [[ "$line" == *"goose run"* ]]; then
+    ensure_goose_mock_provider
+    if [[ -z "$SAVED_HOME" ]]; then
+      SAVED_HOME="${HOME:-}"
+    fi
+    HOME="$GOOSE_MOCK_HOME"
     cmd="${line/goose /"$GOOSE" }"
     set +e
     out=$(eval "$cmd" 2>&1)
     code=$?
     set -e
-  if [[ "$line" == *"goose run"* ]]; then
-    if echo "$out" | grep -qi "provide values for the following required parameters"; then
+    assert_goose_run_past_prompt "$out"
+    if [[ $code -ne 0 ]]; then
+      echo "$out" | grep -qi "no provider configured" && { echo "$out"; exit 1; }
+    fi
+    HOME="$SAVED_HOME"
+  else
+    if [[ -n "$SAVED_HOME" ]]; then
+      HOME="$SAVED_HOME"
+    fi
+    cmd="${line/goose /"$GOOSE" }"
+    set +e
+    out=$(eval "$cmd" 2>&1)
+    code=$?
+    set -e
+    if [[ $code -ne 0 ]]; then
       echo "$out"
       exit 1
     fi
-    if [[ $code -ne 0 ]]; then
-      echo "$out" | grep -qi "no provider configured" || { echo "$out"; exit 1; }
-    fi
-  elif [[ $code -ne 0 ]]; then
-    echo "$out"
-    exit 1
   fi
   done < <(awk '/^```bash$/{f=1;next} /^```$/{f=0;next} f' "$file")
 }

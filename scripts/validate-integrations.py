@@ -115,7 +115,7 @@ def validate_goose(root: Path) -> list[str]:
         check(isinstance(data, dict), f"{recipe_path}: root must be a mapping")
         if not isinstance(data, dict):
             continue
-        for key in ("title", "description", "version"):
+        for key in ("title", "description", "version", "prompt"):
             check(bool(data.get(key)), f"{recipe_path}: missing {key}")
         instr = (data.get("instructions") or "") + (data.get("prompt") or "")
         check(
@@ -207,7 +207,9 @@ def validate_goose_doc_commands(root: Path) -> None:
     if not goose_bin:
         print("  goose doc commands: parse-check only (goose binary not installed)")
         return
-    for cmd in commands:
+    exec_commands = [c for c in commands if "goose run" not in c]
+    skipped_run = len(commands) - len(exec_commands)
+    for cmd in exec_commands:
         if goose_bin:
             cmd = cmd.replace("goose ", f"{goose_bin} ", 1)
         proc = subprocess.run(
@@ -223,14 +225,13 @@ def validate_goose_doc_commands(root: Path) -> None:
         if "provide values for the following required parameters" in combined:
             failures.append(f"goose doc command rejected params: {cmd}")
             continue
-        if proc.returncode != 0 and "goose run" in cmd:
-            check(
-                "no provider configured" in combined,
-                f"goose run failed unexpectedly: {cmd} -> {(proc.stderr or proc.stdout)[:200]}",
-            )
-        elif proc.returncode != 0:
+        if proc.returncode != 0:
             failures.append(f"goose doc command failed: {cmd} -> {(proc.stderr or proc.stdout)[:200]}")
-    print(f"  goose doc commands: executed {len(commands)} with {goose_bin}")
+    if goose_bin:
+        print(
+            f"  goose doc commands: executed {len(exec_commands)} with {goose_bin}"
+            f" ({skipped_run} goose run deferred to scripts/test-integration-docs.sh)"
+        )
 
 
 def opencode_mcp_servers(mcp: dict) -> dict[str, dict]:
