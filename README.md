@@ -31,6 +31,8 @@ Point the client at this repo (or a subdirectory under `plugins/<name>/`). Porta
 
 Root marketplaces: `.claude-plugin/marketplace.json` (Claude Code), `.cursor-plugin/marketplace.json` (Cursor), `.agents/plugins/marketplace.json` (Codex).
 
+**Draft (not listed publicly):** [`edge-agent-shopping`](skills/edge-agent-shopping/SKILL.md) — independent Bitrefill gift card / eSIM / top-up helper with a local MCP wrapper, affiliate disclosure, and human purchase approval. Waiting on Bitrefill partner approval and an affiliate code before release listings.
+
 ## Install
 
 With the `skills` CLI:
@@ -84,6 +86,7 @@ skills/
   pathmint/SKILL.md
   vouch/SKILL.md
   check-before-pay/SKILL.md
+  edge-agent-shopping/   # draft — see skills/edge-agent-shopping/README.md
 gemini-extension.json
 GEMINI.md
 commands/edge/
