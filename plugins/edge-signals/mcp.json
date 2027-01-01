@@ -1,0 +1,9 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/mcp.schema.json",
+  "mcpServers": {
+    "edge-signals": {
+      "type": "streamable-http",
+      "url": "https://signals.edge.report/mcp?ref=agent-plugins"
+    }
+  }
+}

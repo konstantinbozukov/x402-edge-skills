@@ -1,0 +1,13 @@
+{
+  "name": "vouch",
+  "version": "1.0.0",
+  "description": "Remote MCP for Vouch (vouch.edge.report): screen npm and PyPI packages before install ($0.005/check, x402 USDC on Base or Stripe MPP prepaid pack).",
+  "author": {
+    "name": "Konstantin Bozukov",
+    "email": "hello@edge.report"
+  },
+  "homepage": "https://vouch.edge.report?ref=agent-plugins",
+  "repository": "https://github.com/konstantinbozukov/x402-edge-skills",
+  "license": "MIT",
+  "keywords": ["x402", "mcp", "vouch", "npm", "pypi", "supply-chain", "security"]
+}

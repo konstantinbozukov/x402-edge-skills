@@ -1,0 +1,13 @@
+{
+  "name": "check-before-pay",
+  "version": "1.0.0",
+  "description": "Local stdio MCP via npx @konstantinbozukov/check-before-pay: vet a Pathmint x402 seller and an Edge Signals token before paying USDC on Base.",
+  "author": {
+    "name": "Konstantin Bozukov",
+    "email": "hello@edge.report"
+  },
+  "homepage": "https://github.com/konstantinbozukov/edge-signals-kits/tree/main/check-before-pay",
+  "repository": "https://github.com/konstantinbozukov/x402-edge-skills",
+  "license": "MIT",
+  "keywords": ["x402", "mcp", "pathmint", "edge-signals", "vet", "usdc", "base"]
+}

@@ -1,0 +1,20 @@
+{
+  "name": "x402-edge-skills",
+  "version": "1.0.0",
+  "description": "Vouch, Pathmint, and Edge Signals x402 shops (USDC on Base) via remote MCP — package screening and pay-before-you-buy checks.",
+  "contextFileName": "GEMINI.md",
+  "mcpServers": {
+    "vouch": {
+      "httpUrl": "https://vouch.edge.report/mcp?ref=gemini-cli",
+      "timeout": 120000
+    },
+    "pathmint": {
+      "httpUrl": "https://pathmint.edge.report/mcp?ref=gemini-cli",
+      "timeout": 120000
+    },
+    "edge-signals": {
+      "httpUrl": "https://signals.edge.report/mcp?ref=gemini-cli",
+      "timeout": 120000
+    }
+  }
+}

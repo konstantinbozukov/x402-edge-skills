@@ -1,0 +1,161 @@
+name: ci
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - "**"
+      - "!**/*.md"
+      - "**/SKILL.md"
+      - "!docs/**"
+      - "!LICENSE"
+  pull_request:
+    paths:
+      - "**"
+      - "!**/*.md"
+      - "**/SKILL.md"
+      - "!docs/**"
+      - "!LICENSE"
+
+jobs:
+  changes:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      integrations: ${{ steps.filter.outputs.integrations }}
+      integration_docs: ${{ steps.filter.outputs.integration_docs }}
+      remote_mcp: ${{ steps.filter.outputs.remote_mcp }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dorny/paths-filter@v3
+        id: filter
+        with:
+          filters: |
+            integrations:
+              - 'integrations/**'
+              - 'gemini-extension.json'
+              - 'GEMINI.md'
+              - 'commands/**'
+              - 'scripts/validate-integrations.py'
+            integration_docs:
+              - '.github/workflows/ci.yml'
+              - 'integrations/**'
+              - 'requirements-dev.txt'
+              - 'scripts/test-integration-docs.sh'
+              - 'scripts/mock-openai-for-goose.py'
+              - 'README.md'
+            remote_mcp:
+              - 'plugins/**'
+              - 'scripts/test-remote-mcp.sh'
+
+  validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: requirements-dev.txt
+      - name: Install Python deps
+        run: pip install -r requirements-dev.txt
+      - name: Marketplace validation
+        run: python3 scripts/validate.py
+      - name: JSON Schema validation
+        run: python3 scripts/validate-json-schema.py
+
+  integrations:
+    needs: [validate, changes]
+    if: |
+      always() &&
+      needs.validate.result == 'success' &&
+      (
+        github.event_name == 'workflow_dispatch' ||
+        github.event_name == 'push' ||
+        (
+          github.event_name == 'pull_request' &&
+          needs.changes.result == 'success' &&
+          needs.changes.outputs.integrations == 'true'
+        )
+      )
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: requirements-dev.txt
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - name: Install Python deps
+        run: pip install -r requirements-dev.txt
+      - name: Integration validation (OpenCode npx, live MCP)
+        run: python3 scripts/validate-integrations.py
+
+  integration-docs:
+    needs: [validate, changes]
+    if: |
+      always() &&
+      needs.validate.result == 'success' &&
+      (
+        github.event_name == 'workflow_dispatch' ||
+        github.event_name == 'push' ||
+        (
+          github.event_name == 'pull_request' &&
+          needs.changes.result == 'success' &&
+          needs.changes.outputs.integration_docs == 'true'
+        )
+      )
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: requirements-dev.txt
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - name: Install Python deps
+        run: pip install -r requirements-dev.txt
+      - name: Cache goose binary
+        id: goose-cache
+        uses: actions/cache@v4
+        with:
+          path: /tmp/goose-1.64.0
+          key: goose-1.64.0-${{ runner.os }}-x86_64
+      - name: Integration doc commands (goose + OpenCode)
+        run: bash scripts/test-integration-docs.sh
+
+  remote-mcp:
+    needs: [validate, changes]
+    if: |
+      always() &&
+      needs.validate.result == 'success' &&
+      (
+        github.event_name == 'workflow_dispatch' ||
+        github.event_name == 'push' ||
+        (
+          github.event_name == 'pull_request' &&
+          needs.changes.result == 'success' &&
+          needs.changes.outputs.remote_mcp == 'true'
+        )
+      )
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Remote MCP smoke test
+        run: bash scripts/test-remote-mcp.sh

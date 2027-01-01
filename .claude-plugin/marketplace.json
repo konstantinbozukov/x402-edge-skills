@@ -1,0 +1,55 @@
+{
+  "name": "x402-edge-skills",
+  "description": "Edge x402 agent shops: Edge Signals, Pathmint, and Vouch remote MCP servers plus a local check-before-pay vetting MCP. Pay-per-call USDC on Base; skills teach discovery and payment.",
+  "version": "1.0.0",
+  "owner": {
+    "name": "Edge Report",
+    "email": "hello@edge.report"
+  },
+  "plugins": [
+    {
+      "name": "edge-signals",
+      "source": "./plugins/edge-signals",
+      "description": "Remote MCP for live EVM gas, token-risk, graded verdicts, wallet and market data from signals.edge.report. USDC on Base via x402.",
+      "version": "1.0.0",
+      "author": { "name": "Konstantin Bozukov" },
+      "homepage": "https://signals.edge.report?ref=agent-plugins",
+      "repository": "https://github.com/konstantinbozukov/x402-edge-skills",
+      "license": "MIT",
+      "keywords": ["x402", "mcp", "edge-signals", "usdc", "base", "crypto", "gas"]
+    },
+    {
+      "name": "pathmint",
+      "source": "./plugins/pathmint",
+      "description": "Remote MCP to ping, listing-check, and vet x402 sellers before you pay USDC. pathmint.edge.report over x402 on Base.",
+      "version": "1.0.0",
+      "author": { "name": "Konstantin Bozukov" },
+      "homepage": "https://pathmint.edge.report?ref=agent-plugins",
+      "repository": "https://github.com/konstantinbozukov/x402-edge-skills",
+      "license": "MIT",
+      "keywords": ["x402", "mcp", "pathmint", "seller-check", "usdc", "base"]
+    },
+    {
+      "name": "vouch",
+      "source": "./plugins/vouch",
+      "description": "Remote MCP for npm/PyPI package screening before install. vouch.edge.report — $0.005 per check, x402 USDC on Base or Stripe MPP card pack.",
+      "version": "1.0.0",
+      "author": { "name": "Konstantin Bozukov" },
+      "homepage": "https://vouch.edge.report?ref=agent-plugins",
+      "repository": "https://github.com/konstantinbozukov/x402-edge-skills",
+      "license": "MIT",
+      "keywords": ["x402", "mcp", "vouch", "npm", "pypi", "supply-chain", "security"]
+    },
+    {
+      "name": "check-before-pay",
+      "source": "./plugins/check-before-pay",
+      "description": "Local stdio MCP (npx) to vet a Pathmint x402 seller and Edge Signals token before paying USDC. Calls only pathmint.edge.report and signals.edge.report.",
+      "version": "1.0.0",
+      "author": { "name": "Konstantin Bozukov" },
+      "homepage": "https://github.com/konstantinbozukov/edge-signals-kits/tree/main/check-before-pay",
+      "repository": "https://github.com/konstantinbozukov/x402-edge-skills",
+      "license": "MIT",
+      "keywords": ["x402", "mcp", "pathmint", "edge-signals", "vet", "usdc", "base"]
+    }
+  ]
+}
